@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:paddingStart="24dp" android:paddingEnd="24dp" android:paddingTop="24dp">
+    <TextView style="@style/Heading" android:text="@string/reminders_heading"/>
+    <TextView style="@style/Body" android:text="@string/reminders_subtitle" android:layout_marginTop="8dp"/>
+    <TextView style="@style/Body" android:text="@string/reminders_note" android:textSize="14sp" android:layout_marginTop="12dp" android:padding="12dp" android:background="@drawable/bg_icon"/>
+    <LinearLayout android:id="@+id/emptyState" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:paddingTop="48dp">
+        <ImageView android:layout_width="64dp" android:layout_height="64dp" android:src="@drawable/ic_reminders" android:importantForAccessibility="no"/>
+        <TextView style="@style/Section" android:text="@string/empty_reminders" android:gravity="center"/>
+        <TextView style="@style/Body" android:text="@string/empty_reminders_detail" android:gravity="center"/>
+    </LinearLayout>
+    <androidx.recyclerview.widget.RecyclerView android:id="@+id/reminderList" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:paddingBottom="24dp" android:clipToPadding="false"/>
+</LinearLayout>

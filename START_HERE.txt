@@ -1,0 +1,43 @@
+MEDICINE REMINDER FOR ELDERS — KOTLIN + XML
+
+OPEN THE PROJECT
+1. Extract MedicineReminder-Final.zip if using the ZIP.
+2. Android Studio > Open > select MedicineReminder (the folder with settings.gradle.kts).
+3. Allow Gradle Sync to finish. Initial dependency downloads need internet; the app runs offline.
+4. Tools > SDK Manager: install Android SDK Platform 35 and SDK Build-Tools 34.0.0.
+5. Settings > Build, Execution, Deployment > Build Tools > Gradle: select the bundled Android Studio JDK (17 or 21).
+6. Tools > Device Manager: create/start an emulator, API 24 or higher, or connect an Android phone with USB debugging.
+7. Select the app configuration and press Run (green triangle).
+
+The full phased instructions and every individual source file are in IMPLEMENTATION_GUIDE.html.
+Kotlin code: app/src/main/java/com/example/medicinereminder/
+XML UI: app/src/main/res/layout/
+XML icons, colours, menus, animations, themes: app/src/main/res/
+No Java source files and no Jetpack Compose. Standard AndroidX widgets are used for RecyclerView and Material components.
+Gradle scripts and the wrapper are essential for opening and building an Android Studio project.
+
+FEATURES
+Splash illustration, today dashboard, add/edit, weekly days, time picker, food instructions,
+pause/resume, checkbox tracking, animation, popup menus, delete confirmation, weekly schedules,
+SQLite persistence, separate daily completion records, doctor preferences and phone dialer.
+One medicine entry = one dose time. For multiple times, add separate entries.
+Reminders displays schedules; background notifications and audible alarms are not implemented.
+Home shows medicines scheduled for the current weekday. All entries can be managed under Reminders.
+Editing a medicine preserves its existing completion record for today; pausing does not erase history.
+
+VALIDATION
+Debug APK assembled. Six schedule unit tests passed. Android Lint passed with zero errors.
+Lint has advisory warnings (including dependency update suggestions and layout/localization advice).
+Use the manual demonstration checklist in the guide for your own emulator/phone.
+
+BUILD FROM ANDROID STUDIO TERMINAL (PowerShell)
+.\gradlew.bat assembleDebug testDebugUnitTest lintDebug
+APK: app/build/outputs/apk/debug/app-debug.apk
+
+TROUBLESHOOTING
+SDK location error: Tools > SDK Manager, set SDK path; Android Studio creates local.properties.
+Unresolved R or Binding references: finish all source phases, Sync Project with Gradle Files, then Build > Rebuild Project.
+Do not paste these files into a Compose template. Open this project directly.
+Do not change package names in just one file. Use Refactor > Rename if needed.
+Build files use a pinned compatible AGP 8.7.3 / Gradle 8.9 / Kotlin 2.0.21 toolchain.
+Never place Kotlin code in an XML file or XML markup inside a Kotlin file.

@@ -1,0 +1,1558 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Medicine Reminder — implementation guide</title><style>
+body{font:17px/1.7 system-ui,sans-serif;color:#241d35;background:#f8f7fc;margin:0}main{max-width:1100px;margin:auto;padding:40px 24px}header{background:#512da8;color:white;padding:32px;border-radius:24px}h1{line-height:1.2}h2{color:#512da8}a{color:#512da8}nav{display:flex;gap:16px;flex-wrap:wrap;margin:24px 0}section{margin-top:48px}details{background:white;border:1px solid #e5dfee;border-radius:12px;margin:12px 0;overflow:hidden}summary{padding:16px;cursor:pointer;overflow-wrap:anywhere;font-weight:600}pre{overflow:auto;background:#20192f;color:#eee6ff;padding:20px;font:14px/1.6 Consolas,monospace;margin:0;tab-size:4}button{margin:12px 20px;padding:10px 20px;background:#512da8;color:white;border:0;border-radius:8px;cursor:pointer}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:12px;border-bottom:1px solid #e5dfee}code{overflow-wrap:anywhere}small{color:#686074}@media print{details{break-inside:avoid}pre{white-space:pre-wrap}button,nav{display:none}}</style><main><header><p>KOTLIN + XML • ANDROID STUDIO • API 24+</p><h1>Medicine Reminder<br>for Elders</h1><p>A complete native Android Views project, explained in six implementation phases.</p></header><nav><a href="#phase1">Phase 1: Project setup</a><a href="#phase2">Phase 2: Colours, typography, icons and menus</a><a href="#phase3">Phase 3: Medicine model and SQLite storage</a><a href="#phase4">Phase 4: XML screen layouts</a><a href="#phase5">Phase 5: Kotlin screen behaviour</a><a href="#phase6">Phase 6: Run, verify and demonstrate</a></nav><p><b>Start here:</b> open this folder in Android Studio. Source code is separated into Kotlin (.kt) and XML (.xml). Gradle and wrapper files are included because Android Studio needs them to build. No Compose or Java source is used. Standard AndroidX libraries supply the requested RecyclerView and Material widgets.</p><p>The supplied brief mentioned Java; this project follows your later Kotlin instruction. No reference image was attached, so the interface follows the written purple theme and elderly-care context.</p><h2>Complete folder structure</h2><pre>.gitignore
+app/build.gradle.kts
+app/src/main/AndroidManifest.xml
+app/src/main/java/com/example/medicinereminder/BaseActivity.kt
+app/src/main/java/com/example/medicinereminder/MainActivity.kt
+app/src/main/java/com/example/medicinereminder/Medicine.kt
+app/src/main/java/com/example/medicinereminder/MedicineAdapter.kt
+app/src/main/java/com/example/medicinereminder/MedicineDatabase.kt
+app/src/main/java/com/example/medicinereminder/MedicineEditorActivity.kt
+app/src/main/java/com/example/medicinereminder/ReminderAdapter.kt
+app/src/main/java/com/example/medicinereminder/ScheduleRules.kt
+app/src/main/java/com/example/medicinereminder/SplashActivity.kt
+app/src/main/res/anim/dose_complete.xml
+app/src/main/res/color/nav_colors.xml
+app/src/main/res/drawable/bg_badge.xml
+app/src/main/res/drawable/bg_icon.xml
+app/src/main/res/drawable/bg_purple.xml
+app/src/main/res/drawable/ic_app.xml
+app/src/main/res/drawable/ic_back.xml
+app/src/main/res/drawable/ic_clock.xml
+app/src/main/res/drawable/ic_doctor.xml
+app/src/main/res/drawable/ic_home.xml
+app/src/main/res/drawable/ic_more.xml
+app/src/main/res/drawable/ic_phone.xml
+app/src/main/res/drawable/ic_pill.xml
+app/src/main/res/drawable/ic_plus.xml
+app/src/main/res/drawable/ic_reminders.xml
+app/src/main/res/drawable/illustration_care.xml
+app/src/main/res/layout/activity_main.xml
+app/src/main/res/layout/activity_medicine_editor.xml
+app/src/main/res/layout/activity_splash.xml
+app/src/main/res/layout/item_medicine.xml
+app/src/main/res/layout/item_reminder.xml
+app/src/main/res/layout/screen_doctor.xml
+app/src/main/res/layout/screen_home.xml
+app/src/main/res/layout/screen_reminders.xml
+app/src/main/res/menu/bottom_nav.xml
+app/src/main/res/menu/medicine_actions.xml
+app/src/main/res/values/colors.xml
+app/src/main/res/values/strings.xml
+app/src/main/res/values/themes.xml
+app/src/test/java/com/example/medicinereminder/ScheduleRulesTest.kt
+build.gradle.kts
+gradle/wrapper/gradle-wrapper.jar
+gradle/wrapper/gradle-wrapper.properties
+gradle.properties
+gradlew
+gradlew.bat
+settings.gradle.kts
+START_HERE.txt</pre><section id="phase1"><h2>Phase 1 — Project setup</h2><p>Recommended: open the supplied folder directly. You do not need to create a new project or paste files to run it.</p><ol><li>Android Studio → Open → choose the MedicineReminder folder containing settings.gradle.kts.</li><li>Install SDK Platform 35 and Build-Tools 34.0.0 in Tools → SDK Manager.</li><li>Select Android Studio’s bundled JDK under Settings → Build Tools → Gradle. Let Gradle Sync finish.</li></ol><p>For manual implementation: create <b>Empty Views Activity</b>, language <b>Kotlin</b>, package <code>com.example.medicinereminder</code>, minimum API <b>24</b>, Kotlin DSL. Replace the project/app Gradle files and manifest below. Keep the supplied wrapper. Switch the project pane from Android to Project to see the exact paths. Remove generated sample activity/layout files before adding these. Complete phases 1–5 before building; intermediate unresolved resource references are expected.</p><details><summary>.gitignore</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>.gradle/
+.idea/
+**/build/
+local.properties
+*.iml
+</code></pre></details><details><summary>app/build.gradle.kts</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>plugins {
+    id(&quot;com.android.application&quot;)
+    id(&quot;org.jetbrains.kotlin.android&quot;)
+}
+
+android {
+    namespace = &quot;com.example.medicinereminder&quot;
+    compileSdk = 35
+    defaultConfig {
+        applicationId = &quot;com.example.medicinereminder&quot;
+        minSdk = 24
+        targetSdk = 35
+        versionCode = 1
+        versionName = &quot;1.0&quot;
+        testInstrumentationRunner = &quot;androidx.test.runner.AndroidJUnitRunner&quot;
+    }
+    buildFeatures { viewBinding = true }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = &quot;17&quot; }
+}
+
+dependencies {
+    implementation(&quot;androidx.core:core-ktx:1.15.0&quot;)
+    implementation(&quot;androidx.appcompat:appcompat:1.7.0&quot;)
+    implementation(&quot;com.google.android.material:material:1.12.0&quot;)
+    implementation(&quot;androidx.recyclerview:recyclerview:1.3.2&quot;)
+    implementation(&quot;androidx.cardview:cardview:1.0.0&quot;)
+    testImplementation(&quot;junit:junit:4.13.2&quot;)
+}
+</code></pre></details><details><summary>app/src/main/AndroidManifest.xml</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;
+&lt;manifest xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;&gt;
+    &lt;application
+        android:allowBackup=&quot;false&quot;
+        android:icon=&quot;@drawable/ic_app&quot;
+        android:label=&quot;@string/app_name&quot;
+        android:supportsRtl=&quot;true&quot;
+        android:theme=&quot;@style/Theme.MedicineReminder&quot;&gt;
+        &lt;activity android:name=&quot;.MedicineEditorActivity&quot; android:exported=&quot;false&quot; android:windowSoftInputMode=&quot;adjustResize&quot; /&gt;
+        &lt;activity android:name=&quot;.MainActivity&quot; android:exported=&quot;false&quot; /&gt;
+        &lt;activity android:name=&quot;.SplashActivity&quot; android:exported=&quot;true&quot; android:theme=&quot;@style/Theme.MedicineReminder.Splash&quot;&gt;
+            &lt;intent-filter&gt;
+                &lt;action android:name=&quot;android.intent.action.MAIN&quot; /&gt;
+                &lt;category android:name=&quot;android.intent.category.LAUNCHER&quot; /&gt;
+            &lt;/intent-filter&gt;
+        &lt;/activity&gt;
+    &lt;/application&gt;
+&lt;/manifest&gt;
+</code></pre></details><details><summary>build.gradle.kts</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>plugins {
+    id(&quot;com.android.application&quot;) version &quot;8.7.3&quot; apply false
+    id(&quot;org.jetbrains.kotlin.android&quot;) version &quot;2.0.21&quot; apply false
+}
+</code></pre></details><p><code>gradle/wrapper/gradle-wrapper.jar</code> is the supplied Gradle wrapper binary; keep this file.</p><details><summary>gradle/wrapper/gradle-wrapper.properties</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>distributionBase=GRADLE_USER_HOME
+distributionPath=wrapper/dists
+distributionUrl=https\://services.gradle.org/distributions/gradle-8.9-bin.zip
+networkTimeout=10000
+validateDistributionUrl=true
+zipStoreBase=GRADLE_USER_HOME
+zipStorePath=wrapper/dists
+</code></pre></details><details><summary>gradle.properties</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+android.useAndroidX=true
+kotlin.code.style=official
+</code></pre></details><details><summary>gradlew</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>#!/bin/sh
+
+#
+# Copyright © 2015-2021 the original authors.
+#
+# Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#      https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+
+##############################################################################
+#
+#   Gradle start up script for POSIX generated by Gradle.
+#
+#   Important for running:
+#
+#   (1) You need a POSIX-compliant shell to run this script. If your /bin/sh is
+#       noncompliant, but you have some other compliant shell such as ksh or
+#       bash, then to run this script, type that shell name before the whole
+#       command line, like:
+#
+#           ksh Gradle
+#
+#       Busybox and similar reduced shells will NOT work, because this script
+#       requires all of these POSIX shell features:
+#         * functions;
+#         * expansions «$var», «${var}», «${var:-default}», «${var+SET}»,
+#           «${var#prefix}», «${var%suffix}», and «$( cmd )»;
+#         * compound commands having a testable exit status, especially «case»;
+#         * various built-in commands including «command», «set», and «ulimit».
+#
+#   Important for patching:
+#
+#   (2) This script targets any POSIX shell, so it avoids extensions provided
+#       by Bash, Ksh, etc; in particular arrays are avoided.
+#
+#       The &quot;traditional&quot; practice of packing multiple parameters into a
+#       space-separated string is a well documented source of bugs and security
+#       problems, so this is (mostly) avoided, by progressively accumulating
+#       options in &quot;$@&quot;, and eventually passing that to Java.
+#
+#       Where the inherited environment variables (DEFAULT_JVM_OPTS, JAVA_OPTS,
+#       and GRADLE_OPTS) rely on word-splitting, this is performed explicitly;
+#       see the in-line comments for details.
+#
+#       There are tweaks for specific operating systems such as AIX, CygWin,
+#       Darwin, MinGW, and NonStop.
+#
+#   (3) This script is generated from the Groovy template
+#       https://github.com/gradle/gradle/blob/HEAD/platforms/jvm/plugins-application/src/main/resources/org/gradle/api/internal/plugins/unixStartScript.txt
+#       within the Gradle project.
+#
+#       You can find Gradle at https://github.com/gradle/gradle/.
+#
+##############################################################################
+
+# Attempt to set APP_HOME
+
+# Resolve links: $0 may be a link
+app_path=$0
+
+# Need this for daisy-chained symlinks.
+while
+    APP_HOME=${app_path%&quot;${app_path##*/}&quot;}  # leaves a trailing /; empty if no leading path
+    [ -h &quot;$app_path&quot; ]
+do
+    ls=$( ls -ld &quot;$app_path&quot; )
+    link=${ls#*&#x27; -&gt; &#x27;}
+    case $link in             #(
+      /*)   app_path=$link ;; #(
+      *)    app_path=$APP_HOME$link ;;
+    esac
+done
+
+# This is normally unused
+# shellcheck disable=SC2034
+APP_BASE_NAME=${0##*/}
+# Discard cd standard output in case $CDPATH is set (https://github.com/gradle/gradle/issues/25036)
+APP_HOME=$( cd -P &quot;${APP_HOME:-./}&quot; &gt; /dev/null &amp;&amp; printf &#x27;%s
+&#x27; &quot;$PWD&quot; ) || exit
+
+# Use the maximum available, or set MAX_FD != -1 to use that value.
+MAX_FD=maximum
+
+warn () {
+    echo &quot;$*&quot;
+} &gt;&amp;2
+
+die () {
+    echo
+    echo &quot;$*&quot;
+    echo
+    exit 1
+} &gt;&amp;2
+
+# OS specific support (must be &#x27;true&#x27; or &#x27;false&#x27;).
+cygwin=false
+msys=false
+darwin=false
+nonstop=false
+case &quot;$( uname )&quot; in                #(
+  CYGWIN* )         cygwin=true  ;; #(
+  Darwin* )         darwin=true  ;; #(
+  MSYS* | MINGW* )  msys=true    ;; #(
+  NONSTOP* )        nonstop=true ;;
+esac
+
+CLASSPATH=$APP_HOME/gradle/wrapper/gradle-wrapper.jar
+
+
+# Determine the Java command to use to start the JVM.
+if [ -n &quot;$JAVA_HOME&quot; ] ; then
+    if [ -x &quot;$JAVA_HOME/jre/sh/java&quot; ] ; then
+        # IBM&#x27;s JDK on AIX uses strange locations for the executables
+        JAVACMD=$JAVA_HOME/jre/sh/java
+    else
+        JAVACMD=$JAVA_HOME/bin/java
+    fi
+    if [ ! -x &quot;$JAVACMD&quot; ] ; then
+        die &quot;ERROR: JAVA_HOME is set to an invalid directory: $JAVA_HOME
+
+Please set the JAVA_HOME variable in your environment to match the
+location of your Java installation.&quot;
+    fi
+else
+    JAVACMD=java
+    if ! command -v java &gt;/dev/null 2&gt;&amp;1
+    then
+        die &quot;ERROR: JAVA_HOME is not set and no &#x27;java&#x27; command could be found in your PATH.
+
+Please set the JAVA_HOME variable in your environment to match the
+location of your Java installation.&quot;
+    fi
+fi
+
+# Increase the maximum file descriptors if we can.
+if ! &quot;$cygwin&quot; &amp;&amp; ! &quot;$darwin&quot; &amp;&amp; ! &quot;$nonstop&quot; ; then
+    case $MAX_FD in #(
+      max*)
+        # In POSIX sh, ulimit -H is undefined. That&#x27;s why the result is checked to see if it worked.
+        # shellcheck disable=SC2039,SC3045
+        MAX_FD=$( ulimit -H -n ) ||
+            warn &quot;Could not query maximum file descriptor limit&quot;
+    esac
+    case $MAX_FD in  #(
+      &#x27;&#x27; | soft) :;; #(
+      *)
+        # In POSIX sh, ulimit -n is undefined. That&#x27;s why the result is checked to see if it worked.
+        # shellcheck disable=SC2039,SC3045
+        ulimit -n &quot;$MAX_FD&quot; ||
+            warn &quot;Could not set maximum file descriptor limit to $MAX_FD&quot;
+    esac
+fi
+
+# Collect all arguments for the java command, stacking in reverse order:
+#   * args from the command line
+#   * the main class name
+#   * -classpath
+#   * -D...appname settings
+#   * --module-path (only if needed)
+#   * DEFAULT_JVM_OPTS, JAVA_OPTS, and GRADLE_OPTS environment variables.
+
+# For Cygwin or MSYS, switch paths to Windows format before running java
+if &quot;$cygwin&quot; || &quot;$msys&quot; ; then
+    APP_HOME=$( cygpath --path --mixed &quot;$APP_HOME&quot; )
+    CLASSPATH=$( cygpath --path --mixed &quot;$CLASSPATH&quot; )
+
+    JAVACMD=$( cygpath --unix &quot;$JAVACMD&quot; )
+
+    # Now convert the arguments - kludge to limit ourselves to /bin/sh
+    for arg do
+        if
+            case $arg in                                #(
+              -*)   false ;;                            # don&#x27;t mess with options #(
+              /?*)  t=${arg#/} t=/${t%%/*}              # looks like a POSIX filepath
+                    [ -e &quot;$t&quot; ] ;;                      #(
+              *)    false ;;
+            esac
+        then
+            arg=$( cygpath --path --ignore --mixed &quot;$arg&quot; )
+        fi
+        # Roll the args list around exactly as many times as the number of
+        # args, so each arg winds up back in the position where it started, but
+        # possibly modified.
+        #
+        # NB: a `for` loop captures its iteration list before it begins, so
+        # changing the positional parameters here affects neither the number of
+        # iterations, nor the values presented in `arg`.
+        shift                   # remove old arg
+        set -- &quot;$@&quot; &quot;$arg&quot;      # push replacement arg
+    done
+fi
+
+
+# Add default JVM options here. You can also use JAVA_OPTS and GRADLE_OPTS to pass JVM options to this script.
+DEFAULT_JVM_OPTS=&#x27;&quot;-Xmx64m&quot; &quot;-Xms64m&quot;&#x27;
+
+# Collect all arguments for the java command:
+#   * DEFAULT_JVM_OPTS, JAVA_OPTS, JAVA_OPTS, and optsEnvironmentVar are not allowed to contain shell fragments,
+#     and any embedded shellness will be escaped.
+#   * For example: A user cannot expect ${Hostname} to be expanded, as it is an environment variable and will be
+#     treated as &#x27;${Hostname}&#x27; itself on the command line.
+
+set -- \
+        &quot;-Dorg.gradle.appname=$APP_BASE_NAME&quot; \
+        -classpath &quot;$CLASSPATH&quot; \
+        org.gradle.wrapper.GradleWrapperMain \
+        &quot;$@&quot;
+
+# Stop when &quot;xargs&quot; is not available.
+if ! command -v xargs &gt;/dev/null 2&gt;&amp;1
+then
+    die &quot;xargs is not available&quot;
+fi
+
+# Use &quot;xargs&quot; to parse quoted args.
+#
+# With -n1 it outputs one arg per line, with the quotes and backslashes removed.
+#
+# In Bash we could simply go:
+#
+#   readarray ARGS &lt; &lt;( xargs -n1 &lt;&lt;&lt;&quot;$var&quot; ) &amp;&amp;
+#   set -- &quot;${ARGS[@]}&quot; &quot;$@&quot;
+#
+# but POSIX shell has neither arrays nor command substitution, so instead we
+# post-process each arg (as a line of input to sed) to backslash-escape any
+# character that might be a shell metacharacter, then use eval to reverse
+# that process (while maintaining the separation between arguments), and wrap
+# the whole thing up as a single &quot;set&quot; statement.
+#
+# This will of course break if any of these variables contains a newline or
+# an unmatched quote.
+#
+
+eval &quot;set -- $(
+        printf &#x27;%s\n&#x27; &quot;$DEFAULT_JVM_OPTS $JAVA_OPTS $GRADLE_OPTS&quot; |
+        xargs -n1 |
+        sed &#x27; s~[^-[:alnum:]+,./:=@_]~\\&amp;~g; &#x27; |
+        tr &#x27;\n&#x27; &#x27; &#x27;
+    )&quot; &#x27;&quot;$@&quot;&#x27;
+
+exec &quot;$JAVACMD&quot; &quot;$@&quot;
+</code></pre></details><details><summary>gradlew.bat</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>@rem
+@rem Copyright 2015 the original author or authors.
+@rem
+@rem Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+@rem you may not use this file except in compliance with the License.
+@rem You may obtain a copy of the License at
+@rem
+@rem      https://www.apache.org/licenses/LICENSE-2.0
+@rem
+@rem Unless required by applicable law or agreed to in writing, software
+@rem distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+@rem WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+@rem See the License for the specific language governing permissions and
+@rem limitations under the License.
+@rem
+@rem SPDX-License-Identifier: Apache-2.0
+@rem
+
+@if &quot;%DEBUG%&quot;==&quot;&quot; @echo off
+@rem ##########################################################################
+@rem
+@rem  Gradle startup script for Windows
+@rem
+@rem ##########################################################################
+
+@rem Set local scope for the variables with windows NT shell
+if &quot;%OS%&quot;==&quot;Windows_NT&quot; setlocal
+
+set DIRNAME=%~dp0
+if &quot;%DIRNAME%&quot;==&quot;&quot; set DIRNAME=.
+@rem This is normally unused
+set APP_BASE_NAME=%~n0
+set APP_HOME=%DIRNAME%
+
+@rem Resolve any &quot;.&quot; and &quot;..&quot; in APP_HOME to make it shorter.
+for %%i in (&quot;%APP_HOME%&quot;) do set APP_HOME=%%~fi
+
+@rem Add default JVM options here. You can also use JAVA_OPTS and GRADLE_OPTS to pass JVM options to this script.
+set DEFAULT_JVM_OPTS=&quot;-Xmx64m&quot; &quot;-Xms64m&quot;
+
+@rem Find java.exe
+if defined JAVA_HOME goto findJavaFromJavaHome
+
+set JAVA_EXE=java.exe
+%JAVA_EXE% -version &gt;NUL 2&gt;&amp;1
+if %ERRORLEVEL% equ 0 goto execute
+
+echo. 1&gt;&amp;2
+echo ERROR: JAVA_HOME is not set and no &#x27;java&#x27; command could be found in your PATH. 1&gt;&amp;2
+echo. 1&gt;&amp;2
+echo Please set the JAVA_HOME variable in your environment to match the 1&gt;&amp;2
+echo location of your Java installation. 1&gt;&amp;2
+
+goto fail
+
+:findJavaFromJavaHome
+set JAVA_HOME=%JAVA_HOME:&quot;=%
+set JAVA_EXE=%JAVA_HOME%/bin/java.exe
+
+if exist &quot;%JAVA_EXE%&quot; goto execute
+
+echo. 1&gt;&amp;2
+echo ERROR: JAVA_HOME is set to an invalid directory: %JAVA_HOME% 1&gt;&amp;2
+echo. 1&gt;&amp;2
+echo Please set the JAVA_HOME variable in your environment to match the 1&gt;&amp;2
+echo location of your Java installation. 1&gt;&amp;2
+
+goto fail
+
+:execute
+@rem Setup the command line
+
+set CLASSPATH=%APP_HOME%\gradle\wrapper\gradle-wrapper.jar
+
+
+@rem Execute Gradle
+&quot;%JAVA_EXE%&quot; %DEFAULT_JVM_OPTS% %JAVA_OPTS% %GRADLE_OPTS% &quot;-Dorg.gradle.appname=%APP_BASE_NAME%&quot; -classpath &quot;%CLASSPATH%&quot; org.gradle.wrapper.GradleWrapperMain %*
+
+:end
+@rem End local scope for the variables with windows NT shell
+if %ERRORLEVEL% equ 0 goto mainEnd
+
+:fail
+rem Set variable GRADLE_EXIT_CONSOLE if you need the _script_ return code instead of
+rem the _cmd.exe /c_ return code!
+set EXIT_CODE=%ERRORLEVEL%
+if %EXIT_CODE% equ 0 set EXIT_CODE=1
+if not &quot;&quot;==&quot;%GRADLE_EXIT_CONSOLE%&quot; exit %EXIT_CODE%
+exit /b %EXIT_CODE%
+
+:mainEnd
+if &quot;%OS%&quot;==&quot;Windows_NT&quot; endlocal
+
+:omega
+</code></pre></details><details><summary>settings.gradle.kts</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>pluginManagement {
+    repositories { google(); mavenCentral(); gradlePluginPortal() }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories { google(); mavenCentral() }
+}
+rootProject.name = &quot;MedicineReminder&quot;
+include(&quot;:app&quot;)
+</code></pre></details><details><summary>START_HERE.txt</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>MEDICINE REMINDER FOR ELDERS — KOTLIN + XML
+
+OPEN THE PROJECT
+1. Extract MedicineReminder-Final.zip if using the ZIP.
+2. Android Studio &gt; Open &gt; select MedicineReminder (the folder with settings.gradle.kts).
+3. Allow Gradle Sync to finish. Initial dependency downloads need internet; the app runs offline.
+4. Tools &gt; SDK Manager: install Android SDK Platform 35 and SDK Build-Tools 34.0.0.
+5. Settings &gt; Build, Execution, Deployment &gt; Build Tools &gt; Gradle: select the bundled Android Studio JDK (17 or 21).
+6. Tools &gt; Device Manager: create/start an emulator, API 24 or higher, or connect an Android phone with USB debugging.
+7. Select the app configuration and press Run (green triangle).
+
+The full phased instructions and every individual source file are in IMPLEMENTATION_GUIDE.html.
+Kotlin code: app/src/main/java/com/example/medicinereminder/
+XML UI: app/src/main/res/layout/
+XML icons, colours, menus, animations, themes: app/src/main/res/
+No Java source files and no Jetpack Compose. Standard AndroidX widgets are used for RecyclerView and Material components.
+Gradle scripts and the wrapper are essential for opening and building an Android Studio project.
+
+FEATURES
+Splash illustration, today dashboard, add/edit, weekly days, time picker, food instructions,
+pause/resume, checkbox tracking, animation, popup menus, delete confirmation, weekly schedules,
+SQLite persistence, separate daily completion records, doctor preferences and phone dialer.
+One medicine entry = one dose time. For multiple times, add separate entries.
+Reminders displays schedules; background notifications and audible alarms are not implemented.
+Home shows medicines scheduled for the current weekday. All entries can be managed under Reminders.
+Editing a medicine preserves its existing completion record for today; pausing does not erase history.
+
+VALIDATION
+Debug APK assembled. Six schedule unit tests passed. Android Lint passed with zero errors.
+Lint has advisory warnings (including dependency update suggestions and layout/localization advice).
+Use the manual demonstration checklist in the guide for your own emulator/phone.
+
+BUILD FROM ANDROID STUDIO TERMINAL (PowerShell)
+.\gradlew.bat assembleDebug testDebugUnitTest lintDebug
+APK: app/build/outputs/apk/debug/app-debug.apk
+
+TROUBLESHOOTING
+SDK location error: Tools &gt; SDK Manager, set SDK path; Android Studio creates local.properties.
+Unresolved R or Binding references: finish all source phases, Sync Project with Gradle Files, then Build &gt; Rebuild Project.
+Do not paste these files into a Compose template. Open this project directly.
+Do not change package names in just one file. Use Refactor &gt; Rename if needed.
+Build files use a pinned compatible AGP 8.7.3 / Gradle 8.9 / Kotlin 2.0.21 toolchain.
+Never place Kotlin code in an XML file or XML markup inside a Kotlin file.
+</code></pre></details></section><section id="phase2"><h2>Phase 2 — Colours, typography, icons and menus</h2><p>Create the res/values, drawable, color, menu and anim files below. In Android Studio use New → Android Resource File, selecting the matching resource type. The local vector illustration is already included; no downloaded images are needed. Deep purple #512DA8, lavender #EDE7F6, off-white #F8F7FC and soft green communicate schedule status.</p><details><summary>app/src/main/res/anim/dose_complete.xml</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>&lt;set xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot; android:interpolator=&quot;@android:anim/accelerate_decelerate_interpolator&quot;&gt;
+    &lt;scale android:fromXScale=&quot;1&quot; android:toXScale=&quot;1.025&quot; android:fromYScale=&quot;1&quot; android:toYScale=&quot;1.025&quot; android:pivotX=&quot;50%&quot; android:pivotY=&quot;50%&quot; android:duration=&quot;150&quot; android:repeatCount=&quot;1&quot; android:repeatMode=&quot;reverse&quot;/&gt;
+&lt;/set&gt;
+</code></pre></details><details><summary>app/src/main/res/color/nav_colors.xml</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>&lt;selector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;&gt;
+    &lt;item android:state_checked=&quot;true&quot; android:color=&quot;@color/purple&quot;/&gt;&lt;item android:color=&quot;@color/muted&quot;/&gt;
+&lt;/selector&gt;
+</code></pre></details><details><summary>app/src/main/res/drawable/bg_badge.xml</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>&lt;shape xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;&gt;&lt;solid android:color=&quot;@color/lavender&quot;/&gt;&lt;corners android:radius=&quot;8dp&quot;/&gt;&lt;/shape&gt;
+</code></pre></details><details><summary>app/src/main/res/drawable/bg_icon.xml</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>&lt;shape xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;&gt;&lt;solid android:color=&quot;@color/lavender&quot;/&gt;&lt;corners android:radius=&quot;16dp&quot;/&gt;&lt;/shape&gt;
+</code></pre></details><details><summary>app/src/main/res/drawable/bg_purple.xml</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>&lt;shape xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;&gt;&lt;solid android:color=&quot;@color/purple&quot;/&gt;&lt;corners android:radius=&quot;28dp&quot;/&gt;&lt;/shape&gt;
+</code></pre></details><details><summary>app/src/main/res/drawable/ic_app.xml</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot; android:width=&quot;24dp&quot; android:height=&quot;24dp&quot; android:viewportWidth=&quot;24&quot; android:viewportHeight=&quot;24&quot;&gt;&lt;path android:fillColor=&quot;#512DA8&quot; android:pathData=&quot;M4,0 L20,0 Q24,0 24,4 L24,20 Q24,24 20,24 L4,24 Q0,24 0,20 L0,4 Q0,0 4,0&quot;/&gt;&lt;path android:fillColor=&quot;#FFFFFF&quot; android:pathData=&quot;M10,5 L14,5 L14,10 L19,10 L19,14 L14,14 L14,19 L10,19 L10,14 L5,14 L5,10 L10,10 Z&quot;/&gt;&lt;/vector&gt;
+</code></pre></details><details><summary>app/src/main/res/drawable/ic_back.xml</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot; android:width=&quot;24dp&quot; android:height=&quot;24dp&quot; android:viewportWidth=&quot;24&quot; android:viewportHeight=&quot;24&quot;&gt;&lt;path android:fillColor=&quot;#512DA8&quot; android:pathData=&quot;M20,11 L7.8,11 L13.4,5.4 L12,4 L4,12 L12,20 L13.4,18.6 L7.8,13 L20,13 Z&quot;/&gt;&lt;/vector&gt;
+</code></pre></details><details><summary>app/src/main/res/drawable/ic_clock.xml</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot; android:width=&quot;24dp&quot; android:height=&quot;24dp&quot; android:viewportWidth=&quot;24&quot; android:viewportHeight=&quot;24&quot;&gt;&lt;path android:fillColor=&quot;#512DA8&quot; android:pathData=&quot;M12,2 A10,10 0,1 0,12,22 A10,10 0,1 0,12,2 M11,6 L13,6 L13,11.5 L17,14 L16,15.7 L11,12.5 Z&quot;/&gt;&lt;/vector&gt;
+</code></pre></details><details><summary>app/src/main/res/drawable/ic_doctor.xml</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot; android:width=&quot;24dp&quot; android:height=&quot;24dp&quot; android:viewportWidth=&quot;24&quot; android:viewportHeight=&quot;24&quot;&gt;&lt;path android:fillColor=&quot;#512DA8&quot; android:pathData=&quot;M9,3 L15,3 L15,9 L21,9 L21,15 L15,15 L15,21 L9,21 L9,15 L3,15 L3,9 L9,9 Z&quot;/&gt;&lt;/vector&gt;
+</code></pre></details><details><summary>app/src/main/res/drawable/ic_home.xml</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot; android:width=&quot;24dp&quot; android:height=&quot;24dp&quot; android:viewportWidth=&quot;24&quot; android:viewportHeight=&quot;24&quot;&gt;&lt;path android:fillColor=&quot;#512DA8&quot; android:pathData=&quot;M3,10 L12,3 L21,10 L21,21 L15,21 L15,14 L9,14 L9,21 L3,21 Z&quot;/&gt;&lt;/vector&gt;
+</code></pre></details><details><summary>app/src/main/res/drawable/ic_more.xml</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot; android:width=&quot;24dp&quot; android:height=&quot;24dp&quot; android:viewportWidth=&quot;24&quot; android:viewportHeight=&quot;24&quot;&gt;&lt;path android:fillColor=&quot;#512DA8&quot; android:pathData=&quot;M12,3 A2,2 0,1 0,12,7 A2,2 0,1 0,12,3 M12,10 A2,2 0,1 0,12,14 A2,2 0,1 0,12,10 M12,17 A2,2 0,1 0,12,21 A2,2 0,1 0,12,17&quot;/&gt;&lt;/vector&gt;
+</code></pre></details><details><summary>app/src/main/res/drawable/ic_phone.xml</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot; android:width=&quot;24dp&quot; android:height=&quot;24dp&quot; android:viewportWidth=&quot;24&quot; android:viewportHeight=&quot;24&quot;&gt;&lt;path android:fillColor=&quot;#512DA8&quot; android:pathData=&quot;M6.6,10.8 C8.1,13.7 10.3,15.9 13.2,17.4 L15.4,15.2 C15.7,14.9 16.1,14.8 16.5,15 C17.7,15.4 19,15.6 20.3,15.6 C20.9,15.6 21.4,16.1 21.4,16.7 L21.4,20 C21.4,20.6 20.9,21.1 20.3,21.1 C10.7,21.1 2.9,13.3 2.9,3.7 C2.9,3.1 3.4,2.6 4,2.6 L7.3,2.6 C7.9,2.6 8.4,3.1 8.4,3.7 C8.4,5 8.6,6.3 9,7.5 C9.2,7.9 9.1,8.3 8.8,8.6 Z&quot;/&gt;&lt;/vector&gt;
+</code></pre></details><details><summary>app/src/main/res/drawable/ic_pill.xml</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot; android:width=&quot;24dp&quot; android:height=&quot;24dp&quot; android:viewportWidth=&quot;24&quot; android:viewportHeight=&quot;24&quot;&gt;&lt;path android:fillColor=&quot;#512DA8&quot; android:pathData=&quot;M14,3 A5,5 0,0 1,21,10 L10,21 A5,5 0,0 1,3,14 Z&quot;/&gt;&lt;path android:fillColor=&quot;#B39DDB&quot; android:pathData=&quot;M7,10 L14,17 L10,21 A5,5 0,0 1,3,14 Z&quot;/&gt;&lt;/vector&gt;
+</code></pre></details><details><summary>app/src/main/res/drawable/ic_plus.xml</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot; android:width=&quot;24dp&quot; android:height=&quot;24dp&quot; android:viewportWidth=&quot;24&quot; android:viewportHeight=&quot;24&quot;&gt;&lt;path android:fillColor=&quot;#512DA8&quot; android:pathData=&quot;M11,5 L13,5 L13,11 L19,11 L19,13 L13,13 L13,19 L11,19 L11,13 L5,13 L5,11 L11,11 Z&quot;/&gt;&lt;/vector&gt;
+</code></pre></details><details><summary>app/src/main/res/drawable/ic_reminders.xml</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot; android:width=&quot;24dp&quot; android:height=&quot;24dp&quot; android:viewportWidth=&quot;24&quot; android:viewportHeight=&quot;24&quot;&gt;&lt;path android:fillColor=&quot;#512DA8&quot; android:pathData=&quot;M12,2 A7,7 0,0 0,5,9 L5,15 L3,18 L21,18 L19,15 L19,9 A7,7 0,0 0,12,2 M9,20 L15,20 A3,3 0,0 1,9,20&quot;/&gt;&lt;/vector&gt;
+</code></pre></details><details><summary>app/src/main/res/drawable/illustration_care.xml</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot; android:width=&quot;280dp&quot; android:height=&quot;240dp&quot; android:viewportWidth=&quot;280&quot; android:viewportHeight=&quot;240&quot;&gt;
+    &lt;path android:fillColor=&quot;#EDE7F6&quot; android:pathData=&quot;M140,12 A105,105 0,1 0,140,222 A105,105 0,1 0,140,12&quot;/&gt;
+    &lt;path android:fillColor=&quot;#D1C4E9&quot; android:pathData=&quot;M22,208 Q140,184 258,208 Q140,235 22,208&quot;/&gt;
+    &lt;path android:fillColor=&quot;#9575CD&quot; android:pathData=&quot;M45,197 L49,147 Q54,122 83,122 Q112,122 117,147 L122,197 Z&quot;/&gt;
+    &lt;path android:fillColor=&quot;#673AB7&quot; android:pathData=&quot;M123,197 L127,147 Q132,122 161,122 Q190,122 195,147 L199,197 Z&quot;/&gt;
+    &lt;path android:fillColor=&quot;#F1C5A5&quot; android:pathData=&quot;M59,88 A25,29 0,1 0,109,88 A25,29 0,1 0,59,88 M137,88 A25,29 0,1 0,187,88 A25,29 0,1 0,137,88&quot;/&gt;
+    &lt;path android:fillColor=&quot;#FFFFFF&quot; android:pathData=&quot;M58,84 Q54,53 84,52 Q116,53 111,85 L101,70 Q85,80 63,72 Z M135,87 Q128,49 162,50 Q194,51 189,87 L177,69 Q155,77 139,69 Z&quot;/&gt;
+    &lt;path android:strokeColor=&quot;#512DA8&quot; android:strokeWidth=&quot;2&quot; android:fillColor=&quot;#00000000&quot; android:pathData=&quot;M64,87 L79,87 L79,98 L64,98 Z M88,87 L103,87 L103,98 L88,98 Z M79,91 L88,91 M142,87 L157,87 L157,98 L142,98 Z M166,87 L181,87 L181,98 L166,98 Z M157,91 L166,91 M77,106 Q84,112 91,106 M155,106 Q162,112 169,106&quot;/&gt;
+    &lt;path android:fillColor=&quot;#FFFFFF&quot; android:pathData=&quot;M197,136 A31,31 0,1 0,259,136 A31,31 0,1 0,197,136&quot;/&gt;
+    &lt;path android:strokeColor=&quot;#512DA8&quot; android:strokeWidth=&quot;4&quot; android:strokeLineCap=&quot;round&quot; android:fillColor=&quot;#00000000&quot; android:pathData=&quot;M228,115 L228,136 L243,143 M206,109 L213,103 M244,103 L251,109&quot;/&gt;
+    &lt;path android:fillColor=&quot;#FFFFFF&quot; android:pathData=&quot;M98,159 L137,159 Q143,159 143,165 L143,203 L92,203 L92,165 Q92,159 98,159&quot;/&gt;
+    &lt;path android:fillColor=&quot;#B39DDB&quot; android:pathData=&quot;M98,150 L137,150 L137,161 L98,161 Z&quot;/&gt;
+    &lt;path android:fillColor=&quot;#512DA8&quot; android:pathData=&quot;M114,170 L122,170 L122,178 L130,178 L130,186 L122,186 L122,194 L114,194 L114,186 L106,186 L106,178 L114,178 Z&quot;/&gt;
+&lt;/vector&gt;
+</code></pre></details><details><summary>app/src/main/res/menu/bottom_nav.xml</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>&lt;menu xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;&gt;
+    &lt;item android:id=&quot;@+id/nav_home&quot; android:icon=&quot;@drawable/ic_home&quot; android:title=&quot;@string/home&quot;/&gt;
+    &lt;item android:id=&quot;@+id/nav_doctor&quot; android:icon=&quot;@drawable/ic_doctor&quot; android:title=&quot;@string/doctor&quot;/&gt;
+    &lt;item android:id=&quot;@+id/nav_reminders&quot; android:icon=&quot;@drawable/ic_reminders&quot; android:title=&quot;@string/reminders&quot;/&gt;
+&lt;/menu&gt;
+</code></pre></details><details><summary>app/src/main/res/menu/medicine_actions.xml</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>&lt;menu xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;&gt;
+    &lt;item android:id=&quot;@+id/action_edit&quot; android:title=&quot;@string/edit&quot;/&gt;
+    &lt;item android:id=&quot;@+id/action_delete&quot; android:title=&quot;@string/delete&quot;/&gt;
+    &lt;item android:id=&quot;@+id/action_pause&quot; android:title=&quot;@string/pause&quot;/&gt;
+    &lt;item android:id=&quot;@+id/action_resume&quot; android:title=&quot;@string/resume&quot;/&gt;
+&lt;/menu&gt;
+</code></pre></details><details><summary>app/src/main/res/values/colors.xml</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>&lt;resources&gt;
+    &lt;color name=&quot;purple&quot;&gt;#512DA8&lt;/color&gt;
+    &lt;color name=&quot;purple_dark&quot;&gt;#392078&lt;/color&gt;
+    &lt;color name=&quot;lavender&quot;&gt;#EDE7F6&lt;/color&gt;
+    &lt;color name=&quot;background&quot;&gt;#F8F7FC&lt;/color&gt;
+    &lt;color name=&quot;white&quot;&gt;#FFFFFF&lt;/color&gt;
+    &lt;color name=&quot;ink&quot;&gt;#241D35&lt;/color&gt;
+    &lt;color name=&quot;muted&quot;&gt;#686074&lt;/color&gt;
+    &lt;color name=&quot;line&quot;&gt;#E5DFEE&lt;/color&gt;
+    &lt;color name=&quot;green_light&quot;&gt;#E6F3E9&lt;/color&gt;
+    &lt;color name=&quot;green&quot;&gt;#27613D&lt;/color&gt;
+    &lt;color name=&quot;paused_background&quot;&gt;#F0EDF4&lt;/color&gt;
+    &lt;color name=&quot;danger&quot;&gt;#BA1A1A&lt;/color&gt;
+&lt;/resources&gt;
+</code></pre></details><details><summary>app/src/main/res/values/strings.xml</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>&lt;resources&gt;
+    &lt;string name=&quot;app_name&quot;&gt;Medicine Reminder for Elders&lt;/string&gt;
+    &lt;string name=&quot;short_title&quot;&gt;Medicine Reminder&lt;/string&gt;
+    &lt;string name=&quot;tagline&quot;&gt;A simple medicine reminder for better care.&lt;/string&gt;
+    &lt;string name=&quot;splash_title&quot;&gt;A little reminder.
+A lot of care.&lt;/string&gt;
+    &lt;string name=&quot;care_label&quot;&gt;MADE FOR EVERYDAY CARE&lt;/string&gt;
+    &lt;string name=&quot;home&quot;&gt;Home&lt;/string&gt;
+    &lt;string name=&quot;doctor&quot;&gt;Doctor&lt;/string&gt;
+    &lt;string name=&quot;reminders&quot;&gt;Reminders&lt;/string&gt;
+    &lt;string name=&quot;home_greeting&quot;&gt;A little care, every day.&lt;/string&gt;
+    &lt;string name=&quot;home_subtitle&quot;&gt;Let’s keep your medicines on track.&lt;/string&gt;
+    &lt;string name=&quot;today_progress&quot;&gt;Today’s dose progress&lt;/string&gt;
+    &lt;string name=&quot;today_schedule&quot;&gt;Today’s medicines&lt;/string&gt;
+    &lt;string name=&quot;progress_count&quot;&gt;%1$d of %2$d doses taken&lt;/string&gt;
+    &lt;string name=&quot;percentage&quot;&gt;%1$d%%&lt;/string&gt;
+    &lt;string name=&quot;progress_accessibility&quot;&gt;%1$d of %2$d doses taken, %3$d percent complete&lt;/string&gt;
+    &lt;string name=&quot;empty_today&quot;&gt;A clear schedule for today&lt;/string&gt;
+    &lt;string name=&quot;empty_today_detail&quot;&gt;Add a medicine, or check Reminders for your other scheduled days.&lt;/string&gt;
+    &lt;string name=&quot;add_medicine&quot;&gt;Add medicine&lt;/string&gt;
+    &lt;string name=&quot;edit_medicine&quot;&gt;Edit medicine&lt;/string&gt;
+    &lt;string name=&quot;medicine_name&quot;&gt;Medicine name&lt;/string&gt;
+    &lt;string name=&quot;name_example&quot;&gt;e.g. Your prescribed medicine&lt;/string&gt;
+    &lt;string name=&quot;dosage&quot;&gt;Dosage&lt;/string&gt;
+    &lt;string name=&quot;dosage_example&quot;&gt;e.g. 1 tablet · 500 mg&lt;/string&gt;
+    &lt;string name=&quot;dose_time&quot;&gt;When should you take it?&lt;/string&gt;
+    &lt;string name=&quot;food_title&quot;&gt;Food instructions&lt;/string&gt;
+    &lt;string name=&quot;before_food&quot;&gt;Before food&lt;/string&gt;
+    &lt;string name=&quot;after_food&quot;&gt;After food&lt;/string&gt;
+    &lt;string name=&quot;repeat_days&quot;&gt;Repeat on&lt;/string&gt;
+    &lt;string name=&quot;days_help&quot;&gt;Select at least one day. Times repeat weekly.&lt;/string&gt;
+    &lt;string name=&quot;schedule_status&quot;&gt;Schedule status&lt;/string&gt;
+    &lt;string name=&quot;active&quot;&gt;Active&lt;/string&gt;
+    &lt;string name=&quot;paused&quot;&gt;Paused&lt;/string&gt;
+    &lt;string name=&quot;status_help&quot;&gt;Paused medicines stay saved and are excluded from daily progress.&lt;/string&gt;
+    &lt;string name=&quot;cancel&quot;&gt;Cancel&lt;/string&gt;
+    &lt;string name=&quot;save_medicine&quot;&gt;Save medicine&lt;/string&gt;
+    &lt;string name=&quot;editor_intro&quot;&gt;Make your routine easier.&lt;/string&gt;
+    &lt;string name=&quot;editor_subtitle&quot;&gt;Enter the schedule provided by your caregiver or doctor.&lt;/string&gt;
+    &lt;string name=&quot;doctor_title&quot;&gt;Doctor details&lt;/string&gt;
+    &lt;string name=&quot;doctor_heading&quot;&gt;Care is a call away.&lt;/string&gt;
+    &lt;string name=&quot;doctor_subtitle&quot;&gt;Keep your doctor’s contact details close.&lt;/string&gt;
+    &lt;string name=&quot;doctor_name&quot;&gt;Doctor’s name&lt;/string&gt;
+    &lt;string name=&quot;doctor_phone&quot;&gt;Phone number&lt;/string&gt;
+    &lt;string name=&quot;save_details&quot;&gt;Save details&lt;/string&gt;
+    &lt;string name=&quot;call_doctor&quot;&gt;Call doctor&lt;/string&gt;
+    &lt;string name=&quot;doctor_note&quot;&gt;The call button opens your phone’s dialer. You choose when to place the call.&lt;/string&gt;
+    &lt;string name=&quot;reminders_heading&quot;&gt;Your weekly routine&lt;/string&gt;
+    &lt;string name=&quot;reminders_subtitle&quot;&gt;Active schedules appear first. Paused medicines stay here for later.&lt;/string&gt;
+    &lt;string name=&quot;reminders_note&quot;&gt;Schedule overview · notifications and alarm sounds are not enabled.&lt;/string&gt;
+    &lt;string name=&quot;empty_reminders&quot;&gt;Your routine starts here&lt;/string&gt;
+    &lt;string name=&quot;empty_reminders_detail&quot;&gt;Tap + on Home to save your first medicine.&lt;/string&gt;
+    &lt;string name=&quot;edit&quot;&gt;Edit&lt;/string&gt;
+    &lt;string name=&quot;delete&quot;&gt;Delete&lt;/string&gt;
+    &lt;string name=&quot;pause&quot;&gt;Pause&lt;/string&gt;
+    &lt;string name=&quot;resume&quot;&gt;Resume&lt;/string&gt;
+    &lt;string name=&quot;more_options&quot;&gt;More medicine options&lt;/string&gt;
+    &lt;string name=&quot;delete_title&quot;&gt;Delete Medicine&lt;/string&gt;
+    &lt;string name=&quot;delete_message&quot;&gt;Delete “%1$s” and its dose history?&lt;/string&gt;
+    &lt;string name=&quot;taken&quot;&gt;Taken&lt;/string&gt;
+    &lt;string name=&quot;mark_taken&quot;&gt;Mark as taken&lt;/string&gt;
+    &lt;string name=&quot;paused_dose&quot;&gt;Paused&lt;/string&gt;
+    &lt;string name=&quot;dose_saved&quot;&gt;Medicine saved&lt;/string&gt;
+    &lt;string name=&quot;doctor_saved&quot;&gt;Doctor details saved&lt;/string&gt;
+    &lt;string name=&quot;medicine_deleted&quot;&gt;Medicine deleted&lt;/string&gt;
+    &lt;string name=&quot;name_required&quot;&gt;Enter a medicine name&lt;/string&gt;
+    &lt;string name=&quot;dosage_required&quot;&gt;Enter the prescribed dosage&lt;/string&gt;
+    &lt;string name=&quot;days_required&quot;&gt;Select at least one day&lt;/string&gt;
+    &lt;string name=&quot;doctor_name_required&quot;&gt;Enter the doctor’s name&lt;/string&gt;
+    &lt;string name=&quot;phone_required&quot;&gt;Enter a valid phone number (7–15 digits)&lt;/string&gt;
+    &lt;string name=&quot;save_doctor_first&quot;&gt;Save doctor details before calling&lt;/string&gt;
+    &lt;string name=&quot;no_dialer&quot;&gt;No phone dialer is available on this device&lt;/string&gt;
+    &lt;string name=&quot;missing_medicine&quot;&gt;This medicine is no longer available&lt;/string&gt;
+    &lt;string name=&quot;back&quot;&gt;Go back&lt;/string&gt;
+    &lt;string name=&quot;save_error&quot;&gt;Could not save. Please try again.&lt;/string&gt;
+    &lt;string name=&quot;date_changed&quot;&gt;A new day has started. Today’s doses have refreshed.&lt;/string&gt;
+    &lt;string name=&quot;splash_art&quot;&gt;Illustration of an elderly couple, medicine and a clock&lt;/string&gt;
+    &lt;string name=&quot;doctor_art&quot;&gt;Doctor contact icon&lt;/string&gt;
+    &lt;string name=&quot;active_badge&quot;&gt;ACTIVE&lt;/string&gt;
+    &lt;string name=&quot;paused_badge&quot;&gt;PAUSED&lt;/string&gt;
+    &lt;string name=&quot;today_badge&quot;&gt;TODAY&lt;/string&gt;
+    &lt;string name=&quot;mono&quot;&gt;Mon&lt;/string&gt;
+    &lt;string name=&quot;tue&quot;&gt;Tue&lt;/string&gt;
+    &lt;string name=&quot;wed&quot;&gt;Wed&lt;/string&gt;
+    &lt;string name=&quot;thu&quot;&gt;Thu&lt;/string&gt;
+    &lt;string name=&quot;fri&quot;&gt;Fri&lt;/string&gt;
+    &lt;string name=&quot;sat&quot;&gt;Sat&lt;/string&gt;
+    &lt;string name=&quot;sun&quot;&gt;Sun&lt;/string&gt;
+    &lt;string name=&quot;editor_day_note&quot;&gt;One entry represents one dose time. Add separate entries for additional daily times.&lt;/string&gt;
+    &lt;string-array name=&quot;day_names&quot;&gt;
+        &lt;item&gt;Mon&lt;/item&gt;&lt;item&gt;Tue&lt;/item&gt;&lt;item&gt;Wed&lt;/item&gt;&lt;item&gt;Thu&lt;/item&gt;
+        &lt;item&gt;Fri&lt;/item&gt;&lt;item&gt;Sat&lt;/item&gt;&lt;item&gt;Sun&lt;/item&gt;
+    &lt;/string-array&gt;
+&lt;/resources&gt;
+</code></pre></details><details><summary>app/src/main/res/values/themes.xml</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>&lt;resources&gt;
+    &lt;style name=&quot;Theme.MedicineReminder&quot; parent=&quot;Theme.MaterialComponents.Light.NoActionBar&quot;&gt;
+        &lt;item name=&quot;colorPrimary&quot;&gt;@color/purple&lt;/item&gt;
+        &lt;item name=&quot;colorPrimaryVariant&quot;&gt;@color/purple_dark&lt;/item&gt;
+        &lt;item name=&quot;colorSecondary&quot;&gt;@color/purple&lt;/item&gt;
+        &lt;item name=&quot;colorOnPrimary&quot;&gt;@color/white&lt;/item&gt;
+        &lt;item name=&quot;android:fontFamily&quot;&gt;sans&lt;/item&gt;
+        &lt;item name=&quot;android:windowBackground&quot;&gt;@color/background&lt;/item&gt;
+        &lt;item name=&quot;android:statusBarColor&quot;&gt;@color/purple&lt;/item&gt;
+        &lt;item name=&quot;android:navigationBarColor&quot;&gt;@color/white&lt;/item&gt;
+        &lt;item name=&quot;android:windowLightStatusBar&quot;&gt;false&lt;/item&gt;
+        &lt;item name=&quot;android:colorAccent&quot;&gt;@color/purple&lt;/item&gt;
+        &lt;item name=&quot;materialButtonStyle&quot;&gt;@style/CareButton&lt;/item&gt;
+        &lt;item name=&quot;textInputStyle&quot;&gt;@style/CareInput&lt;/item&gt;
+    &lt;/style&gt;
+    &lt;style name=&quot;Theme.MedicineReminder.Splash&quot; parent=&quot;Theme.MedicineReminder&quot;&gt;
+        &lt;item name=&quot;android:windowBackground&quot;&gt;@color/purple&lt;/item&gt;
+    &lt;/style&gt;
+    &lt;style name=&quot;CareButton&quot; parent=&quot;Widget.MaterialComponents.Button&quot;&gt;
+        &lt;item name=&quot;cornerRadius&quot;&gt;16dp&lt;/item&gt;
+        &lt;item name=&quot;android:minHeight&quot;&gt;56dp&lt;/item&gt;
+        &lt;item name=&quot;android:textSize&quot;&gt;16sp&lt;/item&gt;
+        &lt;item name=&quot;android:textAllCaps&quot;&gt;false&lt;/item&gt;
+        &lt;item name=&quot;android:insetTop&quot;&gt;0dp&lt;/item&gt;
+        &lt;item name=&quot;android:insetBottom&quot;&gt;0dp&lt;/item&gt;
+    &lt;/style&gt;
+    &lt;style name=&quot;CareInput&quot; parent=&quot;Widget.MaterialComponents.TextInputLayout.OutlinedBox&quot;&gt;
+        &lt;item name=&quot;boxCornerRadiusTopStart&quot;&gt;16dp&lt;/item&gt;&lt;item name=&quot;boxCornerRadiusTopEnd&quot;&gt;16dp&lt;/item&gt;
+        &lt;item name=&quot;boxCornerRadiusBottomStart&quot;&gt;16dp&lt;/item&gt;&lt;item name=&quot;boxCornerRadiusBottomEnd&quot;&gt;16dp&lt;/item&gt;
+        &lt;item name=&quot;boxBackgroundColor&quot;&gt;@color/white&lt;/item&gt;
+        &lt;item name=&quot;android:layout_marginTop&quot;&gt;16dp&lt;/item&gt;
+    &lt;/style&gt;
+    &lt;style name=&quot;Heading&quot;&gt;
+        &lt;item name=&quot;android:layout_width&quot;&gt;match_parent&lt;/item&gt;&lt;item name=&quot;android:layout_height&quot;&gt;wrap_content&lt;/item&gt;
+        &lt;item name=&quot;android:textColor&quot;&gt;@color/ink&lt;/item&gt;&lt;item name=&quot;android:textSize&quot;&gt;26sp&lt;/item&gt;
+        &lt;item name=&quot;android:fontFamily&quot;&gt;sans-serif-medium&lt;/item&gt;
+    &lt;/style&gt;
+    &lt;style name=&quot;Body&quot;&gt;
+        &lt;item name=&quot;android:layout_width&quot;&gt;match_parent&lt;/item&gt;&lt;item name=&quot;android:layout_height&quot;&gt;wrap_content&lt;/item&gt;
+        &lt;item name=&quot;android:textColor&quot;&gt;@color/muted&lt;/item&gt;&lt;item name=&quot;android:textSize&quot;&gt;16sp&lt;/item&gt;
+        &lt;item name=&quot;android:lineSpacingExtra&quot;&gt;4dp&lt;/item&gt;
+    &lt;/style&gt;
+    &lt;style name=&quot;Section&quot; parent=&quot;Body&quot;&gt;
+        &lt;item name=&quot;android:textColor&quot;&gt;@color/ink&lt;/item&gt;&lt;item name=&quot;android:textSize&quot;&gt;18sp&lt;/item&gt;
+        &lt;item name=&quot;android:fontFamily&quot;&gt;sans-serif-medium&lt;/item&gt;&lt;item name=&quot;android:layout_marginTop&quot;&gt;24dp&lt;/item&gt;
+        &lt;item name=&quot;android:layout_marginBottom&quot;&gt;8dp&lt;/item&gt;
+    &lt;/style&gt;
+&lt;/resources&gt;
+</code></pre></details></section><section id="phase3"><h2>Phase 3 — Medicine model and SQLite storage</h2><p>Create each Kotlin class in app/src/main/java/com/example/medicinereminder. SQLite stores schedules in medicines and completions in dose_completions, keyed by medicine ID and local date. Day bits 0–6 mean Monday–Sunday. Progress counts only active medicines scheduled today. Historical completion rows remain available; a new date starts with zero completions automatically.</p><details><summary>app/src/main/java/com/example/medicinereminder/Medicine.kt</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>package com.example.medicinereminder
+
+// One medicine has one dose time. Add another entry for an additional daily time.
+data class Medicine(
+    val id: Long = 0,
+    val name: String,
+    val dosage: String,
+    val hour: Int,
+    val minute: Int,
+    val beforeFood: Boolean,
+    val daysMask: Int,
+    val active: Boolean = true,
+    val takenToday: Boolean = false
+)
+</code></pre></details><details><summary>app/src/main/java/com/example/medicinereminder/MedicineDatabase.kt</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>package com.example.medicinereminder
+
+import android.content.ContentValues
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteOpenHelper
+
+class MedicineDatabase(context: Context) : SQLiteOpenHelper(context, &quot;medicines.db&quot;, null, 1) {
+    override fun onConfigure(db: SQLiteDatabase) {
+        super.onConfigure(db)
+        db.setForeignKeyConstraintsEnabled(true)
+    }
+
+    override fun onCreate(db: SQLiteDatabase) {
+        db.execSQL(&quot;&quot;&quot;
+            CREATE TABLE medicines (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                dosage TEXT NOT NULL,
+                hour INTEGER NOT NULL CHECK(hour BETWEEN 0 AND 23),
+                minute INTEGER NOT NULL CHECK(minute BETWEEN 0 AND 59),
+                before_food INTEGER NOT NULL,
+                days_mask INTEGER NOT NULL CHECK(days_mask BETWEEN 1 AND 127),
+                active INTEGER NOT NULL DEFAULT 1
+            )
+        &quot;&quot;&quot;.trimIndent())
+        db.execSQL(&quot;&quot;&quot;
+            CREATE TABLE dose_completions (
+                medicine_id INTEGER NOT NULL,
+                dose_date TEXT NOT NULL,
+                PRIMARY KEY(medicine_id, dose_date),
+                FOREIGN KEY(medicine_id) REFERENCES medicines(id) ON DELETE CASCADE
+            )
+        &quot;&quot;&quot;.trimIndent())
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        // Database version 1. Add non-destructive migrations here if the schema changes.
+    }
+
+    fun all(date: String = ScheduleRules.dateKey()): List&lt;Medicine&gt; {
+        val medicines = mutableListOf&lt;Medicine&gt;()
+        readableDatabase.rawQuery(&quot;&quot;&quot;
+            SELECT m.*, CASE WHEN c.medicine_id IS NULL THEN 0 ELSE 1 END AS taken
+            FROM medicines m LEFT JOIN dose_completions c
+            ON m.id = c.medicine_id AND c.dose_date = ?
+            ORDER BY m.hour, m.minute, m.id
+        &quot;&quot;&quot;.trimIndent(), arrayOf(date)).use { cursor -&gt;
+            while (cursor.moveToNext()) {
+                fun int(column: String) = cursor.getInt(cursor.getColumnIndexOrThrow(column))
+                fun string(column: String) = cursor.getString(cursor.getColumnIndexOrThrow(column))
+                medicines += Medicine(
+                    id = cursor.getLong(cursor.getColumnIndexOrThrow(&quot;id&quot;)),
+                    name = string(&quot;name&quot;), dosage = string(&quot;dosage&quot;),
+                    hour = int(&quot;hour&quot;), minute = int(&quot;minute&quot;),
+                    beforeFood = int(&quot;before_food&quot;) == 1, daysMask = int(&quot;days_mask&quot;),
+                    active = int(&quot;active&quot;) == 1, takenToday = int(&quot;taken&quot;) == 1
+                )
+            }
+        }
+        return medicines
+    }
+
+    fun find(id: Long): Medicine? = all().firstOrNull { it.id == id }
+
+    fun save(medicine: Medicine): Long {
+        val values = ContentValues().apply {
+            put(&quot;name&quot;, medicine.name); put(&quot;dosage&quot;, medicine.dosage)
+            put(&quot;hour&quot;, medicine.hour); put(&quot;minute&quot;, medicine.minute)
+            put(&quot;before_food&quot;, if (medicine.beforeFood) 1 else 0)
+            put(&quot;days_mask&quot;, medicine.daysMask); put(&quot;active&quot;, if (medicine.active) 1 else 0)
+        }
+        if (medicine.id == 0L) return writableDatabase.insertOrThrow(&quot;medicines&quot;, null, values)
+        check(writableDatabase.update(&quot;medicines&quot;, values, &quot;id = ?&quot;, arrayOf(medicine.id.toString())) == 1)
+        return medicine.id
+    }
+
+    fun setTaken(id: Long, date: String, taken: Boolean) {
+        if (taken) {
+            writableDatabase.insertWithOnConflict(&quot;dose_completions&quot;, null,
+                ContentValues().apply { put(&quot;medicine_id&quot;, id); put(&quot;dose_date&quot;, date) },
+                SQLiteDatabase.CONFLICT_IGNORE)
+        } else {
+            writableDatabase.delete(&quot;dose_completions&quot;, &quot;medicine_id = ? AND dose_date = ?&quot;,
+                arrayOf(id.toString(), date))
+        }
+    }
+
+    fun setActive(id: Long, active: Boolean) {
+        writableDatabase.update(&quot;medicines&quot;, ContentValues().apply { put(&quot;active&quot;, if (active) 1 else 0) },
+            &quot;id = ?&quot;, arrayOf(id.toString()))
+    }
+
+    fun delete(id: Long) {
+        writableDatabase.delete(&quot;medicines&quot;, &quot;id = ?&quot;, arrayOf(id.toString()))
+    }
+}
+</code></pre></details><details><summary>app/src/main/java/com/example/medicinereminder/ScheduleRules.kt</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>package com.example.medicinereminder
+
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+
+object ScheduleRules {
+    // Bits 0..6 represent Monday..Sunday. Calendar uses Sunday=1.
+    fun dayIndex(calendar: Calendar): Int = (calendar.get(Calendar.DAY_OF_WEEK) + 5) % 7
+
+    fun scheduledOn(medicine: Medicine, calendar: Calendar): Boolean =
+        medicine.daysMask and (1 shl dayIndex(calendar)) != 0
+
+    fun dateKey(calendar: Calendar = Calendar.getInstance()): String =
+        SimpleDateFormat(&quot;yyyy-MM-dd&quot;, Locale.US).apply { timeZone = calendar.timeZone }
+            .format(calendar.time)
+
+    fun progress(medicines: List&lt;Medicine&gt;, now: Calendar): Pair&lt;Int, Int&gt; {
+        val scheduled = medicines.filter { it.active &amp;&amp; scheduledOn(it, now) }
+        return scheduled.count { it.takenToday } to scheduled.size
+    }
+
+    // A pending dose earlier today stays visible as due today, even if overdue.
+    fun nextOccurrence(medicine: Medicine, now: Calendar): Long {
+        for (offset in 0..7) {
+            val candidate = (now.clone() as Calendar).apply {
+                add(Calendar.DAY_OF_YEAR, offset)
+                set(Calendar.HOUR_OF_DAY, medicine.hour)
+                set(Calendar.MINUTE, medicine.minute)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+            if (scheduledOn(medicine, candidate) &amp;&amp; !(offset == 0 &amp;&amp; medicine.takenToday)) {
+                return candidate.timeInMillis
+            }
+        }
+        return Long.MAX_VALUE
+    }
+
+    fun timeLabel(medicine: Medicine): String {
+        val calendar = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, medicine.hour)
+            set(Calendar.MINUTE, medicine.minute)
+        }
+        return SimpleDateFormat(&quot;h:mm a&quot;, Locale.getDefault()).format(calendar.time)
+    }
+
+    fun dayLabels(medicine: Medicine, names: Array&lt;String&gt;): String =
+        if (medicine.daysMask == 127) &quot;Every day&quot;
+        else names.filterIndexed { index, _ -&gt; medicine.daysMask and (1 shl index) != 0 }
+            .joinToString(&quot; · &quot;)
+
+    fun nextLabel(medicine: Medicine, now: Calendar): String {
+        if (!medicine.active) return &quot;Paused · resume to include in daily progress&quot;
+        val timestamp = nextOccurrence(medicine, now)
+        val next = (now.clone() as Calendar).apply { timeInMillis = timestamp }
+        if (dateKey(next) == dateKey(now)) return &quot;Today · ${timeLabel(medicine)}&quot;
+        return SimpleDateFormat(&quot;EEE, d MMM · h:mm a&quot;, Locale.getDefault()).apply {
+            timeZone = now.timeZone
+        }.format(Date(timestamp))
+    }
+}
+</code></pre></details></section><section id="phase4"><h2>Phase 4 — XML screen layouts</h2><p>Create the eight layout files under res/layout. Open each in Code view and paste its XML. Use Split or Design to inspect it. Screens use large text, rounded Material cards, readable contrast and controls with at least 48dp touch targets. All UI is XML Views. The editor’s days wrap into two columns for narrow phones and large font sizes.</p><details><summary>app/src/main/res/layout/activity_main.xml</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;
+&lt;LinearLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot; xmlns:app=&quot;http://schemas.android.com/apk/res-auto&quot; android:id=&quot;@+id/root&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;match_parent&quot; android:orientation=&quot;vertical&quot; android:background=&quot;@color/purple&quot;&gt;
+    &lt;com.google.android.material.appbar.MaterialToolbar android:id=&quot;@+id/toolbar&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:minHeight=&quot;64dp&quot; android:background=&quot;@color/purple&quot; app:title=&quot;@string/short_title&quot; app:titleTextColor=&quot;@color/white&quot; app:titleTextAppearance=&quot;@style/TextAppearance.MaterialComponents.Headline6&quot; /&gt;
+    &lt;FrameLayout android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;0dp&quot; android:layout_weight=&quot;1&quot; android:background=&quot;@color/background&quot;&gt;
+        &lt;include android:id=&quot;@+id/homePage&quot; layout=&quot;@layout/screen_home&quot;/&gt;
+        &lt;include android:id=&quot;@+id/doctorPage&quot; layout=&quot;@layout/screen_doctor&quot; android:visibility=&quot;gone&quot;/&gt;
+        &lt;include android:id=&quot;@+id/remindersPage&quot; layout=&quot;@layout/screen_reminders&quot; android:visibility=&quot;gone&quot;/&gt;
+    &lt;/FrameLayout&gt;
+    &lt;com.google.android.material.bottomnavigation.BottomNavigationView android:id=&quot;@+id/bottomNav&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:minHeight=&quot;72dp&quot; android:background=&quot;@color/white&quot; app:menu=&quot;@menu/bottom_nav&quot; app:labelVisibilityMode=&quot;labeled&quot; app:itemIconTint=&quot;@color/nav_colors&quot; app:itemTextColor=&quot;@color/nav_colors&quot;/&gt;
+&lt;/LinearLayout&gt;
+</code></pre></details><details><summary>app/src/main/res/layout/activity_medicine_editor.xml</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;
+&lt;LinearLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot; xmlns:app=&quot;http://schemas.android.com/apk/res-auto&quot; android:id=&quot;@+id/root&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;match_parent&quot; android:orientation=&quot;vertical&quot; android:background=&quot;@color/purple&quot;&gt;
+    &lt;com.google.android.material.appbar.MaterialToolbar android:id=&quot;@+id/toolbar&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:minHeight=&quot;64dp&quot; android:background=&quot;@color/purple&quot; app:title=&quot;@string/add_medicine&quot; app:titleTextColor=&quot;@color/white&quot; app:titleTextAppearance=&quot;@style/TextAppearance.MaterialComponents.Headline6&quot; app:navigationIcon=&quot;@drawable/ic_back&quot; app:navigationIconTint=&quot;@color/white&quot; android:navigationContentDescription=&quot;@string/back&quot;/&gt;
+    &lt;ScrollView android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;0dp&quot; android:layout_weight=&quot;1&quot; android:background=&quot;@color/background&quot; android:fillViewport=&quot;true&quot;&gt;
+        &lt;LinearLayout android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:orientation=&quot;vertical&quot; android:padding=&quot;24dp&quot;&gt;
+            &lt;TextView style=&quot;@style/Heading&quot; android:text=&quot;@string/editor_intro&quot;/&gt;
+            &lt;TextView style=&quot;@style/Body&quot; android:text=&quot;@string/editor_subtitle&quot; android:layout_marginTop=&quot;8dp&quot;/&gt;
+            &lt;com.google.android.material.textfield.TextInputLayout android:id=&quot;@+id/medicineNameLayout&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:hint=&quot;@string/medicine_name&quot; app:placeholderText=&quot;@string/name_example&quot;&gt;
+        &lt;com.google.android.material.textfield.TextInputEditText android:id=&quot;@+id/medicineName&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:minHeight=&quot;60dp&quot; android:inputType=&quot;textCapWords&quot; android:maxLength=&quot;80&quot; android:textSize=&quot;18sp&quot; android:saveEnabled=&quot;true&quot;/&gt;
+    &lt;/com.google.android.material.textfield.TextInputLayout&gt;
+            &lt;com.google.android.material.textfield.TextInputLayout android:id=&quot;@+id/dosageLayout&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:hint=&quot;@string/dosage&quot; app:placeholderText=&quot;@string/dosage_example&quot;&gt;
+        &lt;com.google.android.material.textfield.TextInputEditText android:id=&quot;@+id/dosage&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:minHeight=&quot;60dp&quot; android:inputType=&quot;textCapSentences&quot; android:maxLength=&quot;80&quot; android:textSize=&quot;18sp&quot; android:saveEnabled=&quot;true&quot;/&gt;
+    &lt;/com.google.android.material.textfield.TextInputLayout&gt;
+            &lt;TextView style=&quot;@style/Section&quot; android:text=&quot;@string/dose_time&quot;/&gt;
+            &lt;TimePicker android:id=&quot;@+id/timePicker&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:timePickerMode=&quot;spinner&quot; android:background=&quot;@drawable/bg_icon&quot;/&gt;
+            &lt;TextView style=&quot;@style/Section&quot; android:text=&quot;@string/food_title&quot;/&gt;
+            &lt;RadioGroup android:id=&quot;@+id/foodGroup&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:orientation=&quot;vertical&quot; android:checkedButton=&quot;@id/afterFood&quot;&gt;
+                &lt;RadioButton android:id=&quot;@+id/beforeFood&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:text=&quot;@string/before_food&quot; android:minHeight=&quot;48dp&quot; android:textSize=&quot;17sp&quot;/&gt;
+                &lt;RadioButton android:id=&quot;@+id/afterFood&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:text=&quot;@string/after_food&quot; android:minHeight=&quot;48dp&quot; android:textSize=&quot;17sp&quot;/&gt;
+            &lt;/RadioGroup&gt;
+            &lt;TextView style=&quot;@style/Section&quot; android:text=&quot;@string/repeat_days&quot;/&gt;
+            &lt;TextView style=&quot;@style/Body&quot; android:text=&quot;@string/days_help&quot;/&gt;
+            &lt;LinearLayout android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:orientation=&quot;horizontal&quot;&gt;&lt;com.google.android.material.checkbox.MaterialCheckBox android:id=&quot;@+id/day_mon&quot; android:layout_width=&quot;0dp&quot; android:layout_height=&quot;wrap_content&quot; android:layout_weight=&quot;1&quot; android:minHeight=&quot;48dp&quot; android:text=&quot;@string/mono&quot; android:textSize=&quot;17sp&quot;/&gt;&lt;com.google.android.material.checkbox.MaterialCheckBox android:id=&quot;@+id/day_tue&quot; android:layout_width=&quot;0dp&quot; android:layout_height=&quot;wrap_content&quot; android:layout_weight=&quot;1&quot; android:minHeight=&quot;48dp&quot; android:text=&quot;@string/tue&quot; android:textSize=&quot;17sp&quot;/&gt;&lt;/LinearLayout&gt;&lt;LinearLayout android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:orientation=&quot;horizontal&quot;&gt;&lt;com.google.android.material.checkbox.MaterialCheckBox android:id=&quot;@+id/day_wed&quot; android:layout_width=&quot;0dp&quot; android:layout_height=&quot;wrap_content&quot; android:layout_weight=&quot;1&quot; android:minHeight=&quot;48dp&quot; android:text=&quot;@string/wed&quot; android:textSize=&quot;17sp&quot;/&gt;&lt;com.google.android.material.checkbox.MaterialCheckBox android:id=&quot;@+id/day_thu&quot; android:layout_width=&quot;0dp&quot; android:layout_height=&quot;wrap_content&quot; android:layout_weight=&quot;1&quot; android:minHeight=&quot;48dp&quot; android:text=&quot;@string/thu&quot; android:textSize=&quot;17sp&quot;/&gt;&lt;/LinearLayout&gt;&lt;LinearLayout android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:orientation=&quot;horizontal&quot;&gt;&lt;com.google.android.material.checkbox.MaterialCheckBox android:id=&quot;@+id/day_fri&quot; android:layout_width=&quot;0dp&quot; android:layout_height=&quot;wrap_content&quot; android:layout_weight=&quot;1&quot; android:minHeight=&quot;48dp&quot; android:text=&quot;@string/fri&quot; android:textSize=&quot;17sp&quot;/&gt;&lt;com.google.android.material.checkbox.MaterialCheckBox android:id=&quot;@+id/day_sat&quot; android:layout_width=&quot;0dp&quot; android:layout_height=&quot;wrap_content&quot; android:layout_weight=&quot;1&quot; android:minHeight=&quot;48dp&quot; android:text=&quot;@string/sat&quot; android:textSize=&quot;17sp&quot;/&gt;&lt;/LinearLayout&gt;&lt;LinearLayout android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:orientation=&quot;horizontal&quot;&gt;&lt;com.google.android.material.checkbox.MaterialCheckBox android:id=&quot;@+id/day_sun&quot; android:layout_width=&quot;0dp&quot; android:layout_height=&quot;wrap_content&quot; android:layout_weight=&quot;1&quot; android:minHeight=&quot;48dp&quot; android:text=&quot;@string/sun&quot; android:textSize=&quot;17sp&quot;/&gt;&lt;/LinearLayout&gt;
+            &lt;TextView android:id=&quot;@+id/daysError&quot; style=&quot;@style/Body&quot; android:text=&quot;@string/days_required&quot; android:textColor=&quot;@color/danger&quot; android:visibility=&quot;gone&quot; android:accessibilityLiveRegion=&quot;polite&quot;/&gt;
+            &lt;TextView style=&quot;@style/Section&quot; android:text=&quot;@string/schedule_status&quot;/&gt;
+            &lt;ToggleButton android:id=&quot;@+id/activeToggle&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:minHeight=&quot;56dp&quot; android:textOn=&quot;@string/active&quot; android:textOff=&quot;@string/paused&quot; android:checked=&quot;true&quot; android:textSize=&quot;17sp&quot; android:textAllCaps=&quot;false&quot;/&gt;
+            &lt;TextView style=&quot;@style/Body&quot; android:text=&quot;@string/status_help&quot; android:layout_marginTop=&quot;8dp&quot;/&gt;
+            &lt;com.google.android.material.button.MaterialButton android:id=&quot;@+id/saveButton&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:layout_marginTop=&quot;24dp&quot; android:text=&quot;@string/save_medicine&quot;/&gt;
+            &lt;com.google.android.material.button.MaterialButton android:id=&quot;@+id/cancelButton&quot; style=&quot;@style/Widget.MaterialComponents.Button.TextButton&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:minHeight=&quot;56dp&quot; android:text=&quot;@string/cancel&quot;/&gt;
+            &lt;TextView style=&quot;@style/Body&quot; android:text=&quot;@string/editor_day_note&quot; android:textSize=&quot;14sp&quot;/&gt;
+        &lt;/LinearLayout&gt;
+    &lt;/ScrollView&gt;
+&lt;/LinearLayout&gt;
+</code></pre></details><details><summary>app/src/main/res/layout/activity_splash.xml</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;
+&lt;LinearLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot; xmlns:app=&quot;http://schemas.android.com/apk/res-auto&quot; android:id=&quot;@+id/root&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;match_parent&quot; android:orientation=&quot;vertical&quot; android:background=&quot;@color/purple&quot; android:gravity=&quot;center&quot;&gt;
+    &lt;ScrollView android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:fillViewport=&quot;true&quot;&gt;&lt;LinearLayout android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:orientation=&quot;vertical&quot; android:gravity=&quot;center&quot; android:padding=&quot;28dp&quot;&gt;
+        &lt;TextView android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:text=&quot;@string/care_label&quot; android:textColor=&quot;#D1C4E9&quot; android:textSize=&quot;12sp&quot; android:letterSpacing=&quot;0.15&quot; android:gravity=&quot;center&quot;/&gt;
+        &lt;ImageView android:layout_width=&quot;280dp&quot; android:layout_height=&quot;240dp&quot; android:layout_marginTop=&quot;24dp&quot; android:src=&quot;@drawable/illustration_care&quot; android:contentDescription=&quot;@string/splash_art&quot;/&gt;
+        &lt;TextView android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:text=&quot;@string/app_name&quot; android:textSize=&quot;30sp&quot; android:fontFamily=&quot;sans-serif-medium&quot; android:textColor=&quot;@color/white&quot; android:gravity=&quot;center&quot; android:layout_marginTop=&quot;20dp&quot;/&gt;
+        &lt;TextView android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:text=&quot;@string/tagline&quot; android:textSize=&quot;17sp&quot; android:textColor=&quot;#EDE7F6&quot; android:gravity=&quot;center&quot; android:layout_marginTop=&quot;16dp&quot;/&gt;
+        &lt;ProgressBar android:layout_width=&quot;36dp&quot; android:layout_height=&quot;36dp&quot; android:layout_marginTop=&quot;32dp&quot; android:indeterminateTint=&quot;@color/white&quot;/&gt;
+    &lt;/LinearLayout&gt;&lt;/ScrollView&gt;
+&lt;/LinearLayout&gt;
+</code></pre></details><details><summary>app/src/main/res/layout/item_medicine.xml</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;
+&lt;com.google.android.material.card.MaterialCardView xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot; xmlns:app=&quot;http://schemas.android.com/apk/res-auto&quot; android:id=&quot;@+id/medicineCard&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:layout_marginTop=&quot;12dp&quot; android:layout_marginBottom=&quot;4dp&quot; app:cardCornerRadius=&quot;22dp&quot; app:cardElevation=&quot;0dp&quot; app:cardBackgroundColor=&quot;@color/white&quot; app:strokeColor=&quot;@color/line&quot; app:strokeWidth=&quot;1dp&quot;&gt;
+    &lt;LinearLayout android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:orientation=&quot;vertical&quot; android:padding=&quot;16dp&quot;&gt;
+        &lt;LinearLayout android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:orientation=&quot;horizontal&quot; android:gravity=&quot;center_vertical&quot;&gt;
+            &lt;ImageView android:layout_width=&quot;48dp&quot; android:layout_height=&quot;48dp&quot; android:padding=&quot;11dp&quot; android:background=&quot;@drawable/bg_icon&quot; android:src=&quot;@drawable/ic_pill&quot; android:importantForAccessibility=&quot;no&quot;/&gt;
+            &lt;LinearLayout android:layout_width=&quot;0dp&quot; android:layout_height=&quot;wrap_content&quot; android:layout_weight=&quot;1&quot; android:layout_marginStart=&quot;12dp&quot; android:orientation=&quot;vertical&quot;&gt;
+                &lt;TextView android:id=&quot;@+id/medicineName&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:textSize=&quot;20sp&quot; android:fontFamily=&quot;sans-serif-medium&quot; android:textColor=&quot;@color/ink&quot;/&gt;
+                &lt;TextView android:id=&quot;@+id/medicineDosage&quot; style=&quot;@style/Body&quot; android:layout_marginTop=&quot;3dp&quot;/&gt;
+            &lt;/LinearLayout&gt;
+            &lt;ImageButton android:id=&quot;@+id/moreButton&quot; android:layout_width=&quot;48dp&quot; android:layout_height=&quot;48dp&quot; android:background=&quot;?attr/selectableItemBackgroundBorderless&quot; android:src=&quot;@drawable/ic_more&quot; android:contentDescription=&quot;@string/more_options&quot;/&gt;
+        &lt;/LinearLayout&gt;
+        &lt;TextView android:id=&quot;@+id/medicineTime&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:textSize=&quot;23sp&quot; android:textColor=&quot;@color/purple&quot; android:fontFamily=&quot;sans-serif-medium&quot; android:layout_marginTop=&quot;16dp&quot;/&gt;
+        &lt;TextView android:id=&quot;@+id/foodLabel&quot; style=&quot;@style/Body&quot; android:layout_marginTop=&quot;4dp&quot;/&gt;
+        &lt;TextView android:id=&quot;@+id/daysLabel&quot; style=&quot;@style/Body&quot; android:textSize=&quot;14sp&quot; android:layout_marginTop=&quot;8dp&quot;/&gt;
+        &lt;com.google.android.material.checkbox.MaterialCheckBox android:id=&quot;@+id/takenCheck&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:minHeight=&quot;48dp&quot; android:text=&quot;@string/mark_taken&quot; android:textSize=&quot;17sp&quot; android:layout_marginTop=&quot;8dp&quot;/&gt;
+    &lt;/LinearLayout&gt;
+&lt;/com.google.android.material.card.MaterialCardView&gt;
+</code></pre></details><details><summary>app/src/main/res/layout/item_reminder.xml</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;
+&lt;com.google.android.material.card.MaterialCardView xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot; xmlns:app=&quot;http://schemas.android.com/apk/res-auto&quot; android:id=&quot;@+id/reminderCard&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:layout_marginTop=&quot;16dp&quot; app:cardCornerRadius=&quot;22dp&quot; app:cardElevation=&quot;0dp&quot; app:strokeWidth=&quot;1dp&quot; app:strokeColor=&quot;@color/line&quot; app:cardBackgroundColor=&quot;@color/white&quot;&gt;
+    &lt;LinearLayout android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:orientation=&quot;vertical&quot; android:padding=&quot;20dp&quot;&gt;
+        &lt;LinearLayout android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:orientation=&quot;horizontal&quot; android:gravity=&quot;center_vertical&quot;&gt;&lt;TextView android:id=&quot;@+id/statusLabel&quot; android:layout_width=&quot;0dp&quot; android:layout_height=&quot;wrap_content&quot; android:layout_weight=&quot;1&quot; android:textSize=&quot;12sp&quot; android:fontFamily=&quot;sans-serif-medium&quot; android:textColor=&quot;@color/purple&quot; android:background=&quot;@drawable/bg_badge&quot; android:padding=&quot;8dp&quot;/&gt;&lt;ImageButton android:id=&quot;@+id/moreButton&quot; android:layout_width=&quot;48dp&quot; android:layout_height=&quot;48dp&quot; android:background=&quot;?attr/selectableItemBackgroundBorderless&quot; android:src=&quot;@drawable/ic_more&quot; android:contentDescription=&quot;@string/more_options&quot;/&gt;&lt;/LinearLayout&gt;
+        &lt;TextView android:id=&quot;@+id/medicineName&quot; style=&quot;@style/Section&quot; android:layout_marginTop=&quot;12dp&quot; android:layout_marginBottom=&quot;4dp&quot;/&gt;
+        &lt;TextView android:id=&quot;@+id/medicineDosage&quot; style=&quot;@style/Body&quot;/&gt;
+        &lt;TextView android:id=&quot;@+id/nextDose&quot; style=&quot;@style/Body&quot; android:textColor=&quot;@color/purple&quot; android:layout_marginTop=&quot;12dp&quot;/&gt;
+        &lt;TextView android:id=&quot;@+id/scheduleDetail&quot; style=&quot;@style/Body&quot; android:textSize=&quot;14sp&quot; android:layout_marginTop=&quot;4dp&quot;/&gt;
+    &lt;/LinearLayout&gt;
+&lt;/com.google.android.material.card.MaterialCardView&gt;
+</code></pre></details><details><summary>app/src/main/res/layout/screen_doctor.xml</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;
+&lt;ScrollView xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot; xmlns:app=&quot;http://schemas.android.com/apk/res-auto&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;match_parent&quot; android:fillViewport=&quot;true&quot;&gt;
+    &lt;LinearLayout android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:orientation=&quot;vertical&quot; android:padding=&quot;24dp&quot;&gt;
+        &lt;ImageView android:layout_width=&quot;96dp&quot; android:layout_height=&quot;96dp&quot; android:layout_gravity=&quot;center_horizontal&quot; android:padding=&quot;28dp&quot; android:background=&quot;@drawable/bg_icon&quot; android:src=&quot;@drawable/ic_doctor&quot; android:contentDescription=&quot;@string/doctor_art&quot; android:layout_marginTop=&quot;8dp&quot;/&gt;
+        &lt;TextView style=&quot;@style/Heading&quot; android:text=&quot;@string/doctor_heading&quot; android:layout_marginTop=&quot;24dp&quot;/&gt;
+        &lt;TextView style=&quot;@style/Body&quot; android:text=&quot;@string/doctor_subtitle&quot; android:layout_marginTop=&quot;8dp&quot;/&gt;
+        &lt;com.google.android.material.textfield.TextInputLayout android:id=&quot;@+id/doctorNameLayout&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:hint=&quot;@string/doctor_name&quot; &gt;
+        &lt;com.google.android.material.textfield.TextInputEditText android:id=&quot;@+id/doctorName&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:minHeight=&quot;60dp&quot; android:inputType=&quot;textCapWords&quot; android:maxLength=&quot;80&quot; android:textSize=&quot;18sp&quot; android:saveEnabled=&quot;true&quot;/&gt;
+    &lt;/com.google.android.material.textfield.TextInputLayout&gt;
+        &lt;com.google.android.material.textfield.TextInputLayout android:id=&quot;@+id/doctorPhoneLayout&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:hint=&quot;@string/doctor_phone&quot; &gt;
+        &lt;com.google.android.material.textfield.TextInputEditText android:id=&quot;@+id/doctorPhone&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:minHeight=&quot;60dp&quot; android:inputType=&quot;phone&quot; android:maxLength=&quot;24&quot; android:textSize=&quot;18sp&quot; android:saveEnabled=&quot;true&quot;/&gt;
+    &lt;/com.google.android.material.textfield.TextInputLayout&gt;
+        &lt;com.google.android.material.button.MaterialButton android:id=&quot;@+id/saveDoctor&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:layout_marginTop=&quot;24dp&quot; android:text=&quot;@string/save_details&quot;/&gt;
+        &lt;com.google.android.material.button.MaterialButton android:id=&quot;@+id/callDoctor&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:minHeight=&quot;56dp&quot; android:layout_marginTop=&quot;12dp&quot; android:text=&quot;@string/call_doctor&quot; app:icon=&quot;@drawable/ic_phone&quot; app:cornerRadius=&quot;16dp&quot; app:strokeColor=&quot;@color/purple&quot; android:textSize=&quot;17sp&quot; android:textAllCaps=&quot;false&quot;/&gt;
+        &lt;TextView style=&quot;@style/Body&quot; android:text=&quot;@string/doctor_note&quot; android:layout_marginTop=&quot;20dp&quot;/&gt;
+    &lt;/LinearLayout&gt;
+&lt;/ScrollView&gt;
+</code></pre></details><details><summary>app/src/main/res/layout/screen_home.xml</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;
+&lt;FrameLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot; xmlns:app=&quot;http://schemas.android.com/apk/res-auto&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;match_parent&quot;&gt;
+    &lt;androidx.core.widget.NestedScrollView android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;match_parent&quot; android:clipToPadding=&quot;false&quot; android:fillViewport=&quot;true&quot;&gt;
+        &lt;LinearLayout android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:orientation=&quot;vertical&quot; android:padding=&quot;24dp&quot; android:paddingBottom=&quot;104dp&quot;&gt;
+            &lt;TextView android:id=&quot;@+id/dateLabel&quot; style=&quot;@style/Body&quot; android:textColor=&quot;@color/purple&quot; android:textSize=&quot;14sp&quot;/&gt;
+            &lt;TextView style=&quot;@style/Heading&quot; android:text=&quot;@string/home_greeting&quot; android:layout_marginTop=&quot;8dp&quot;/&gt;
+            &lt;TextView style=&quot;@style/Body&quot; android:text=&quot;@string/home_subtitle&quot; android:layout_marginTop=&quot;8dp&quot;/&gt;
+            &lt;com.google.android.material.card.MaterialCardView android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:layout_marginTop=&quot;24dp&quot; app:cardCornerRadius=&quot;24dp&quot; app:cardElevation=&quot;0dp&quot; app:cardBackgroundColor=&quot;@color/purple&quot; app:strokeWidth=&quot;0dp&quot;&gt;
+                &lt;LinearLayout android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:orientation=&quot;vertical&quot; android:padding=&quot;24dp&quot;&gt;
+                    &lt;TextView style=&quot;@style/Body&quot; android:text=&quot;@string/today_progress&quot; android:textColor=&quot;@color/white&quot; android:textSize=&quot;18sp&quot;/&gt;
+                    &lt;TextView android:id=&quot;@+id/progressPercent&quot; style=&quot;@style/Heading&quot; android:textSize=&quot;40sp&quot; android:textColor=&quot;@color/white&quot; android:layout_marginTop=&quot;12dp&quot;/&gt;
+                    &lt;ProgressBar android:id=&quot;@+id/doseProgress&quot; style=&quot;?android:attr/progressBarStyleHorizontal&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;10dp&quot; android:layout_marginTop=&quot;12dp&quot; android:max=&quot;100&quot; android:progressTint=&quot;#CEB8FF&quot; android:progressBackgroundTint=&quot;#7960B6&quot;/&gt;
+                    &lt;TextView android:id=&quot;@+id/progressCount&quot; style=&quot;@style/Body&quot; android:textColor=&quot;#EDE7F6&quot; android:layout_marginTop=&quot;12dp&quot;/&gt;
+                &lt;/LinearLayout&gt;
+            &lt;/com.google.android.material.card.MaterialCardView&gt;
+            &lt;TextView style=&quot;@style/Section&quot; android:text=&quot;@string/today_schedule&quot;/&gt;
+            &lt;LinearLayout android:id=&quot;@+id/emptyState&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:orientation=&quot;vertical&quot; android:gravity=&quot;center&quot; android:padding=&quot;24dp&quot; android:background=&quot;@drawable/bg_icon&quot;&gt;
+                &lt;ImageView android:layout_width=&quot;56dp&quot; android:layout_height=&quot;56dp&quot; android:src=&quot;@drawable/ic_pill&quot; android:importantForAccessibility=&quot;no&quot;/&gt;
+                &lt;TextView style=&quot;@style/Section&quot; android:text=&quot;@string/empty_today&quot; android:gravity=&quot;center&quot;/&gt;
+                &lt;TextView style=&quot;@style/Body&quot; android:text=&quot;@string/empty_today_detail&quot; android:gravity=&quot;center&quot;/&gt;
+                &lt;com.google.android.material.button.MaterialButton android:id=&quot;@+id/emptyAdd&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:layout_marginTop=&quot;20dp&quot; android:text=&quot;@string/add_medicine&quot;/&gt;
+            &lt;/LinearLayout&gt;
+            &lt;androidx.recyclerview.widget.RecyclerView android:id=&quot;@+id/medicineList&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:nestedScrollingEnabled=&quot;false&quot; android:clipToPadding=&quot;false&quot;/&gt;
+        &lt;/LinearLayout&gt;
+    &lt;/androidx.core.widget.NestedScrollView&gt;
+    &lt;com.google.android.material.floatingactionbutton.FloatingActionButton android:id=&quot;@+id/addMedicine&quot; android:layout_width=&quot;wrap_content&quot; android:layout_height=&quot;wrap_content&quot; android:layout_gravity=&quot;bottom|end&quot; android:layout_margin=&quot;24dp&quot; android:src=&quot;@drawable/ic_plus&quot; android:contentDescription=&quot;@string/add_medicine&quot; app:tint=&quot;@color/white&quot; app:backgroundTint=&quot;@color/purple&quot;/&gt;
+&lt;/FrameLayout&gt;
+</code></pre></details><details><summary>app/src/main/res/layout/screen_reminders.xml</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;
+&lt;LinearLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot; xmlns:app=&quot;http://schemas.android.com/apk/res-auto&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;match_parent&quot; android:orientation=&quot;vertical&quot; android:paddingStart=&quot;24dp&quot; android:paddingEnd=&quot;24dp&quot; android:paddingTop=&quot;24dp&quot;&gt;
+    &lt;TextView style=&quot;@style/Heading&quot; android:text=&quot;@string/reminders_heading&quot;/&gt;
+    &lt;TextView style=&quot;@style/Body&quot; android:text=&quot;@string/reminders_subtitle&quot; android:layout_marginTop=&quot;8dp&quot;/&gt;
+    &lt;TextView style=&quot;@style/Body&quot; android:text=&quot;@string/reminders_note&quot; android:textSize=&quot;14sp&quot; android:layout_marginTop=&quot;12dp&quot; android:padding=&quot;12dp&quot; android:background=&quot;@drawable/bg_icon&quot;/&gt;
+    &lt;LinearLayout android:id=&quot;@+id/emptyState&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:orientation=&quot;vertical&quot; android:gravity=&quot;center&quot; android:paddingTop=&quot;48dp&quot;&gt;
+        &lt;ImageView android:layout_width=&quot;64dp&quot; android:layout_height=&quot;64dp&quot; android:src=&quot;@drawable/ic_reminders&quot; android:importantForAccessibility=&quot;no&quot;/&gt;
+        &lt;TextView style=&quot;@style/Section&quot; android:text=&quot;@string/empty_reminders&quot; android:gravity=&quot;center&quot;/&gt;
+        &lt;TextView style=&quot;@style/Body&quot; android:text=&quot;@string/empty_reminders_detail&quot; android:gravity=&quot;center&quot;/&gt;
+    &lt;/LinearLayout&gt;
+    &lt;androidx.recyclerview.widget.RecyclerView android:id=&quot;@+id/reminderList&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;0dp&quot; android:layout_weight=&quot;1&quot; android:paddingBottom=&quot;24dp&quot; android:clipToPadding=&quot;false&quot;/&gt;
+&lt;/LinearLayout&gt;
+</code></pre></details></section><section id="phase5"><h2>Phase 5 — Kotlin screen behaviour</h2><p>Add the activity and adapter files. View Binding generates references from the XML IDs automatically; never create binding classes manually. MainActivity switches Home, Doctor and Reminders pages. MedicineEditorActivity handles both adding and editing. The PopupMenu exposes Pause or Resume according to the saved active state. Saving an edit preserves that medicine’s dose history. The checkbox persists first, then updates progress, green styling and XML scale animation. ACTION_DIAL opens the dialer without a phone permission.</p><details><summary>app/src/main/java/com/example/medicinereminder/BaseActivity.kt</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>package com.example.medicinereminder
+
+import android.view.View
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+
+abstract class BaseActivity : AppCompatActivity() {
+    // Android 15 draws edge to edge. Keep every XML screen clear of system bars.
+    protected fun applyInsets(root: View) {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowCompat.getInsetsController(window, root).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = true
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets -&gt;
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime())
+            view.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, keyboard.bottom))
+            insets
+        }
+        ViewCompat.requestApplyInsets(root)
+    }
+}
+</code></pre></details><details><summary>app/src/main/java/com/example/medicinereminder/MainActivity.kt</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>package com.example.medicinereminder
+
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.database.sqlite.SQLiteException
+import android.net.Uri
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.View
+import android.widget.Toast
+import androidx.appcompat.widget.PopupMenu
+import androidx.core.view.isVisible
+import androidx.recyclerview.widget.LinearLayoutManager
+import com.example.medicinereminder.databinding.ActivityMainBinding
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.snackbar.Snackbar
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
+
+class MainActivity : BaseActivity() {
+    private lateinit var binding: ActivityMainBinding
+    private lateinit var database: MedicineDatabase
+    private lateinit var medicineAdapter: MedicineAdapter
+    private val reminderAdapter = ReminderAdapter(::showMedicineMenu)
+    private val handler = Handler(Looper.getMainLooper())
+    private val doctorPreferences by lazy { getSharedPreferences(&quot;doctor_details&quot;, MODE_PRIVATE) }
+    private var displayedDate = &quot;&quot;
+    private var selectedTab = R.id.nav_home
+
+    // Recheck date while visible, and on every resume after backgrounding the app.
+    private val refreshClock = object : Runnable {
+        override fun run() {
+            if (displayedDate != ScheduleRules.dateKey()) {
+                refreshMedicines()
+                Snackbar.make(binding.root, R.string.date_changed, Snackbar.LENGTH_SHORT).show()
+            }
+            handler.postDelayed(this, 1000)
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        binding = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        applyInsets(binding.root)
+        database = MedicineDatabase(this)
+        medicineAdapter = MedicineAdapter(::markTaken, ::showMedicineMenu)
+        binding.homePage.medicineList.apply {
+            layoutManager = LinearLayoutManager(this@MainActivity)
+            adapter = medicineAdapter
+        }
+        binding.remindersPage.reminderList.apply {
+            layoutManager = LinearLayoutManager(this@MainActivity)
+            adapter = reminderAdapter
+        }
+        binding.homePage.addMedicine.setOnClickListener { openEditor() }
+        binding.homePage.emptyAdd.setOnClickListener { openEditor() }
+        binding.doctorPage.doctorName.setText(doctorPreferences.getString(&quot;name&quot;, &quot;&quot;))
+        binding.doctorPage.doctorPhone.setText(doctorPreferences.getString(&quot;phone&quot;, &quot;&quot;))
+        binding.doctorPage.saveDoctor.setOnClickListener { saveDoctor() }
+        binding.doctorPage.callDoctor.setOnClickListener { callDoctor() }
+        binding.bottomNav.setOnItemSelectedListener {
+            showTab(it.itemId)
+            true
+        }
+        selectedTab = savedInstanceState?.getInt(&quot;selected_tab&quot;, R.id.nav_home) ?: R.id.nav_home
+        binding.bottomNav.selectedItemId = selectedTab
+        showTab(selectedTab)
+    }
+
+    private fun showTab(tab: Int) {
+        selectedTab = tab
+        binding.homePage.root.isVisible = tab == R.id.nav_home
+        binding.doctorPage.root.isVisible = tab == R.id.nav_doctor
+        binding.remindersPage.root.isVisible = tab == R.id.nav_reminders
+        binding.toolbar.setTitle(when (tab) {
+            R.id.nav_doctor -&gt; R.string.doctor_title
+            R.id.nav_reminders -&gt; R.string.reminders
+            else -&gt; R.string.short_title
+        })
+        if (tab == R.id.nav_reminders) refreshMedicines()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshMedicines()
+        handler.removeCallbacks(refreshClock)
+        handler.postDelayed(refreshClock, 1000)
+    }
+
+    override fun onPause() {
+        handler.removeCallbacks(refreshClock)
+        super.onPause()
+    }
+
+    private fun refreshMedicines() {
+        val now = Calendar.getInstance()
+        displayedDate = ScheduleRules.dateKey(now)
+        val medicines = database.all(displayedDate)
+        val today = medicines.filter { ScheduleRules.scheduledOn(it, now) }
+        medicineAdapter.submit(today)
+        binding.homePage.emptyState.isVisible = today.isEmpty()
+        binding.homePage.medicineList.isVisible = today.isNotEmpty()
+        binding.homePage.dateLabel.text = SimpleDateFormat(&quot;EEEE, d MMMM&quot;, Locale.getDefault()).format(now.time)
+        updateProgress(medicines, now)
+        reminderAdapter.submit(medicines, now)
+        binding.remindersPage.emptyState.isVisible = medicines.isEmpty()
+    }
+
+    private fun updateProgress(medicines: List&lt;Medicine&gt;, now: Calendar) {
+        val (taken, total) = ScheduleRules.progress(medicines, now)
+        val percentage = if (total == 0) 0 else (taken * 100.0 / total).toInt()
+        binding.homePage.progressPercent.text = getString(R.string.percentage, percentage)
+        binding.homePage.progressCount.text = getString(R.string.progress_count, taken, total)
+        binding.homePage.doseProgress.setProgress(percentage, true)
+        binding.homePage.doseProgress.contentDescription =
+            getString(R.string.progress_accessibility, taken, total, percentage)
+    }
+
+    private fun markTaken(medicine: Medicine, checked: Boolean): Boolean {
+        val now = Calendar.getInstance()
+        val date = ScheduleRules.dateKey(now)
+        // Avoid assigning a stale card&#x27;s tap to another date if midnight just passed.
+        if (date != displayedDate || !medicine.active || !ScheduleRules.scheduledOn(medicine, now)) {
+            handler.post { refreshMedicines() }
+            return false
+        }
+        return try {
+            database.setTaken(medicine.id, date, checked)
+            val medicines = database.all(date)
+            updateProgress(medicines, now)
+            reminderAdapter.submit(medicines, now)
+            true
+        } catch (_: SQLiteException) {
+            Snackbar.make(binding.root, R.string.save_error, Snackbar.LENGTH_LONG).show()
+            handler.post { refreshMedicines() }
+            false
+        }
+    }
+
+    private fun openEditor(id: Long = 0) {
+        startActivity(Intent(this, MedicineEditorActivity::class.java)
+            .putExtra(MedicineEditorActivity.EXTRA_MEDICINE_ID, id))
+    }
+
+    private fun showMedicineMenu(medicine: Medicine, anchor: View) {
+        PopupMenu(this, anchor).apply {
+            menuInflater.inflate(R.menu.medicine_actions, menu)
+            menu.findItem(R.id.action_pause).isVisible = medicine.active
+            menu.findItem(R.id.action_resume).isVisible = !medicine.active
+            setOnMenuItemClickListener { item -&gt;
+                when (item.itemId) {
+                    R.id.action_edit -&gt; openEditor(medicine.id)
+                    R.id.action_delete -&gt; confirmDelete(medicine)
+                    R.id.action_pause, R.id.action_resume -&gt; {
+                        database.setActive(medicine.id, !medicine.active)
+                        refreshMedicines()
+                    }
+                    else -&gt; return@setOnMenuItemClickListener false
+                }
+                true
+            }
+        }.show()
+    }
+
+    private fun confirmDelete(medicine: Medicine) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.delete_title)
+            .setMessage(getString(R.string.delete_message, medicine.name))
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.delete) { _, _ -&gt;
+                database.delete(medicine.id)
+                refreshMedicines()
+                Snackbar.make(binding.root, R.string.medicine_deleted, Snackbar.LENGTH_SHORT).show()
+            }.show()
+    }
+
+    private fun saveDoctor() {
+        val name = binding.doctorPage.doctorName.text.toString().trim()
+        val phone = binding.doctorPage.doctorPhone.text.toString().trim()
+        val digitCount = phone.count { it.isDigit() }
+        val validPhone = digitCount in 7..15 &amp;&amp; phone.matches(Regex(&quot;[+0-9() .-]+&quot;)) &amp;&amp;
+            phone.count { it == &#x27;+&#x27; } &lt;= 1 &amp;&amp; (!phone.contains(&#x27;+&#x27;) || phone.startsWith(&#x27;+&#x27;))
+        binding.doctorPage.doctorNameLayout.error = if (name.isEmpty()) getString(R.string.doctor_name_required) else null
+        binding.doctorPage.doctorPhoneLayout.error = if (!validPhone) getString(R.string.phone_required) else null
+        if (name.isEmpty() || !validPhone) return
+        doctorPreferences.edit().putString(&quot;name&quot;, name).putString(&quot;phone&quot;, phone).apply()
+        Snackbar.make(binding.root, R.string.doctor_saved, Snackbar.LENGTH_SHORT).show()
+    }
+
+    private fun callDoctor() {
+        val phone = doctorPreferences.getString(&quot;phone&quot;, &quot;&quot;).orEmpty()
+        if (phone.isEmpty()) {
+            Snackbar.make(binding.root, R.string.save_doctor_first, Snackbar.LENGTH_SHORT).show()
+            return
+        }
+        try {
+            startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts(&quot;tel&quot;, phone, null)))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.no_dialer, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putInt(&quot;selected_tab&quot;, selectedTab)
+        super.onSaveInstanceState(outState)
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacksAndMessages(null)
+        database.close()
+        super.onDestroy()
+    }
+}
+</code></pre></details><details><summary>app/src/main/java/com/example/medicinereminder/MedicineAdapter.kt</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>package com.example.medicinereminder
+
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.view.animation.AnimationUtils
+import androidx.core.content.ContextCompat
+import androidx.recyclerview.widget.RecyclerView
+import com.example.medicinereminder.databinding.ItemMedicineBinding
+
+class MedicineAdapter(
+    private val onTaken: (Medicine, Boolean) -&gt; Boolean,
+    private val onMenu: (Medicine, View) -&gt; Unit
+) : RecyclerView.Adapter&lt;MedicineAdapter.Holder&gt;() {
+    private var medicines: List&lt;Medicine&gt; = emptyList()
+
+    fun submit(items: List&lt;Medicine&gt;) {
+        medicines = items
+        notifyDataSetChanged()
+    }
+
+    class Holder(val binding: ItemMedicineBinding) : RecyclerView.ViewHolder(binding.root)
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder =
+        Holder(ItemMedicineBinding.inflate(LayoutInflater.from(parent.context), parent, false))
+
+    override fun getItemCount(): Int = medicines.size
+
+    override fun onBindViewHolder(holder: Holder, position: Int) {
+        val medicine = medicines[position]
+        val binding = holder.binding
+        val context = binding.root.context
+        fun style(taken: Boolean) {
+            val color = when {
+                !medicine.active -&gt; R.color.paused_background
+                taken -&gt; R.color.green_light
+                else -&gt; R.color.white
+            }
+            binding.medicineCard.setCardBackgroundColor(ContextCompat.getColor(context, color))
+            binding.takenCheck.setText(when {
+                !medicine.active -&gt; R.string.paused_dose
+                taken -&gt; R.string.taken
+                else -&gt; R.string.mark_taken
+            })
+        }
+        binding.root.clearAnimation()
+        binding.medicineName.text = medicine.name
+        binding.medicineDosage.text = medicine.dosage
+        binding.medicineTime.text = ScheduleRules.timeLabel(medicine)
+        binding.foodLabel.setText(if (medicine.beforeFood) R.string.before_food else R.string.after_food)
+        binding.daysLabel.text = ScheduleRules.dayLabels(medicine, context.resources.getStringArray(R.array.day_names))
+        // RecyclerView reuses views: remove the old listener BEFORE setting checked state.
+        binding.takenCheck.setOnCheckedChangeListener(null)
+        binding.takenCheck.isChecked = medicine.takenToday
+        binding.takenCheck.isEnabled = medicine.active
+        style(medicine.takenToday)
+        binding.takenCheck.setOnCheckedChangeListener { _, checked -&gt;
+            if (onTaken(medicine, checked)) {
+                medicines = medicines.map { if (it.id == medicine.id) it.copy(takenToday = checked) else it }
+                style(checked)
+                if (checked) binding.medicineCard.startAnimation(
+                    AnimationUtils.loadAnimation(context, R.anim.dose_complete))
+            }
+        }
+        binding.moreButton.setOnClickListener { onMenu(medicine, it) }
+    }
+}
+</code></pre></details><details><summary>app/src/main/java/com/example/medicinereminder/MedicineEditorActivity.kt</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>package com.example.medicinereminder
+
+import android.database.sqlite.SQLiteException
+import android.os.Bundle
+import android.text.format.DateFormat
+import android.view.View
+import android.widget.Toast
+import com.example.medicinereminder.databinding.ActivityMedicineEditorBinding
+
+class MedicineEditorActivity : BaseActivity() {
+    private lateinit var binding: ActivityMedicineEditorBinding
+    private lateinit var database: MedicineDatabase
+    private var medicineId = 0L
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        binding = ActivityMedicineEditorBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        applyInsets(binding.root)
+        database = MedicineDatabase(this)
+        medicineId = intent.getLongExtra(EXTRA_MEDICINE_ID, 0)
+        binding.toolbar.setTitle(if (medicineId == 0L) R.string.add_medicine else R.string.edit_medicine)
+        binding.toolbar.setNavigationOnClickListener { finish() }
+        binding.cancelButton.setOnClickListener { finish() }
+        binding.timePicker.setIs24HourView(DateFormat.is24HourFormat(this))
+
+        if (savedInstanceState == null) {
+            if (medicineId != 0L) {
+                val medicine = database.find(medicineId)
+                if (medicine == null) {
+                    Toast.makeText(this, R.string.missing_medicine, Toast.LENGTH_SHORT).show()
+                    finish()
+                    return
+                }
+                binding.medicineName.setText(medicine.name)
+                binding.dosage.setText(medicine.dosage)
+                binding.timePicker.hour = medicine.hour
+                binding.timePicker.minute = medicine.minute
+                binding.foodGroup.check(if (medicine.beforeFood) R.id.beforeFood else R.id.afterFood)
+                dayBoxes().forEachIndexed { index, checkBox -&gt;
+                    checkBox.isChecked = medicine.daysMask and (1 shl index) != 0
+                }
+                binding.activeToggle.isChecked = medicine.active
+            } else {
+                dayBoxes().forEach { it.isChecked = true }
+                binding.timePicker.hour = 8
+                binding.timePicker.minute = 0
+            }
+        }
+        binding.saveButton.setOnClickListener { saveMedicine() }
+    }
+
+    private fun dayBoxes() = listOf(binding.dayMon, binding.dayTue, binding.dayWed,
+        binding.dayThu, binding.dayFri, binding.daySat, binding.daySun)
+
+    private fun saveMedicine() {
+        val name = binding.medicineName.text.toString().trim()
+        val dosage = binding.dosage.text.toString().trim()
+        var mask = 0
+        dayBoxes().forEachIndexed { index, checkBox -&gt; if (checkBox.isChecked) mask = mask or (1 shl index) }
+        binding.medicineNameLayout.error = if (name.isEmpty()) getString(R.string.name_required) else null
+        binding.dosageLayout.error = if (dosage.isEmpty()) getString(R.string.dosage_required) else null
+        binding.daysError.visibility = if (mask == 0) View.VISIBLE else View.GONE
+        when {
+            name.isEmpty() -&gt; { binding.medicineName.requestFocus(); return }
+            dosage.isEmpty() -&gt; { binding.dosage.requestFocus(); return }
+            mask == 0 -&gt; { binding.daysError.announceForAccessibility(getString(R.string.days_required)); return }
+        }
+        // Commit any time typed into the spinner&#x27;s text field before reading it.
+        binding.timePicker.clearFocus()
+        try {
+            database.save(Medicine(id = medicineId, name = name, dosage = dosage,
+                hour = binding.timePicker.hour, minute = binding.timePicker.minute,
+                beforeFood = binding.beforeFood.isChecked, daysMask = mask,
+                active = binding.activeToggle.isChecked))
+            Toast.makeText(this, R.string.dose_saved, Toast.LENGTH_SHORT).show()
+            finish()
+        } catch (_: SQLiteException) {
+            Toast.makeText(this, R.string.save_error, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    override fun onDestroy() {
+        database.close()
+        super.onDestroy()
+    }
+
+    companion object { const val EXTRA_MEDICINE_ID = &quot;medicine_id&quot; }
+}
+</code></pre></details><details><summary>app/src/main/java/com/example/medicinereminder/ReminderAdapter.kt</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>package com.example.medicinereminder
+
+import android.view.LayoutInflater
+import android.view.ViewGroup
+import android.view.View
+import androidx.core.content.ContextCompat
+import androidx.recyclerview.widget.RecyclerView
+import com.example.medicinereminder.databinding.ItemReminderBinding
+import java.util.Calendar
+
+class ReminderAdapter(private val onMenu: (Medicine, View) -&gt; Unit) : RecyclerView.Adapter&lt;ReminderAdapter.Holder&gt;() {
+    private var medicines: List&lt;Medicine&gt; = emptyList()
+    private var now = Calendar.getInstance()
+
+    fun submit(items: List&lt;Medicine&gt;, currentTime: Calendar) {
+        now = currentTime
+        medicines = items.sortedWith(compareBy&lt;Medicine&gt; { !it.active }
+            .thenBy { ScheduleRules.nextOccurrence(it, now) })
+        notifyDataSetChanged()
+    }
+
+    class Holder(val binding: ItemReminderBinding) : RecyclerView.ViewHolder(binding.root)
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder =
+        Holder(ItemReminderBinding.inflate(LayoutInflater.from(parent.context), parent, false))
+    override fun getItemCount(): Int = medicines.size
+    override fun onBindViewHolder(holder: Holder, position: Int) {
+        val medicine = medicines[position]
+        val binding = holder.binding
+        val context = binding.root.context
+        binding.medicineName.text = medicine.name
+        binding.medicineDosage.text = medicine.dosage
+        binding.moreButton.setOnClickListener { onMenu(medicine, it) }
+        binding.statusLabel.setText(if (medicine.active) R.string.active_badge else R.string.paused_badge)
+        binding.nextDose.text = ScheduleRules.nextLabel(medicine, now)
+        val food = context.getString(if (medicine.beforeFood) R.string.before_food else R.string.after_food)
+        val days = ScheduleRules.dayLabels(medicine, context.resources.getStringArray(R.array.day_names))
+        binding.scheduleDetail.text = &quot;${ScheduleRules.timeLabel(medicine)} · $food\n$days&quot;
+        binding.reminderCard.setCardBackgroundColor(ContextCompat.getColor(context,
+            if (medicine.active) R.color.white else R.color.paused_background))
+    }
+}
+</code></pre></details><details><summary>app/src/main/java/com/example/medicinereminder/SplashActivity.kt</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>package com.example.medicinereminder
+
+import android.content.Intent
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import com.example.medicinereminder.databinding.ActivitySplashBinding
+
+class SplashActivity : BaseActivity() {
+    private val handler = Handler(Looper.getMainLooper())
+    private val openHome = Runnable {
+        startActivity(Intent(this, MainActivity::class.java))
+        finish()
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val binding = ActivitySplashBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        applyInsets(binding.root)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        handler.postDelayed(openHome, 1800)
+    }
+
+    override fun onStop() {
+        handler.removeCallbacks(openHome)
+        super.onStop()
+    }
+}
+</code></pre></details></section><section id="phase6"><h2>Phase 6 — Run, verify and demonstrate</h2><ol><li>Sync Gradle, start an API 24+ emulator and press Run. Verify splash → Home.</li><li>Add “Demo medicine A”, “1 demo tablet”, any time, After Food, all seven days. This is demonstration data.</li><li>Add a second demo medicine at another time. Check chronological ordering.</li><li>Check the first dose: confirm green card, short animation, 1 of 2 doses and 50%. Uncheck it and confirm 0%.</li><li>Open its three-dot menu → Pause. Verify disabled checkbox and total drops to 1. Resume it and verify total returns to 2.</li><li>Edit the medicine; confirm the saved time, days and ToggleButton state. Try an empty name/dosage and no selected days to demonstrate validation.</li><li>Delete → Cancel preserves the record. Delete → Delete removes it and recalculates progress.</li><li>Save a doctor name and a demonstration phone number. Call Doctor should open the dialer; return without placing a call.</li><li>Open Reminders. Add a medicine scheduled only on another weekday and confirm it appears here. Use its three-dot menu to edit/delete/pause.</li><li>Force-close and reopen the app. Confirm medicines, completion state and saved doctor details remain.</li><li>On an emulator, disable automatic date/time in device Settings, move the local date to tomorrow, and reopen the app. Daily progress resets while schedules persist. Restore automatic date/time afterward.</li><li>Rotate the editor with unsaved text/day/time changes and verify restored values. Try system font enlargement and scroll all screens.</li></ol><p>Automated check: run <code>.\gradlew.bat assembleDebug testDebugUnitTest lintDebug</code> in the Android Studio terminal. The six tests cover weekday mapping, paused/day exclusions, overdue doses, next occurrence, weekly repetition and local midnight.</p><p><b>Scope:</b> this version displays upcoming schedules. It does not fire background notifications or audible alarms. One entry represents one daily dose time. SQLite operations are synchronous for this small college assignment.</p><details><summary>app/src/test/java/com/example/medicinereminder/ScheduleRulesTest.kt</summary><button onclick="copyCode(this)">Copy this file</button><pre><code>package com.example.medicinereminder
+
+import org.junit.Assert.*
+import org.junit.Test
+import java.util.Calendar
+import java.util.TimeZone
+
+class ScheduleRulesTest {
+    private fun monday() = Calendar.getInstance(TimeZone.getTimeZone(&quot;Asia/Kolkata&quot;)).apply {
+        clear(); set(2026, Calendar.DECEMBER, 7, 12, 0)
+    }
+    private fun medicine(mask: Int = 127, active: Boolean = true, taken: Boolean = false) =
+        Medicine(name = &quot;Test&quot;, dosage = &quot;Test dose&quot;, hour = 8, minute = 0,
+            beforeFood = false, daysMask = mask, active = active, takenToday = taken)
+
+    @Test fun mondayAndSundayMapToCorrectBits() {
+        val now = monday()
+        assertEquals(0, ScheduleRules.dayIndex(now))
+        assertTrue(ScheduleRules.scheduledOn(medicine(mask = 1), now))
+        now.add(Calendar.DAY_OF_YEAR, 6)
+        assertEquals(6, ScheduleRules.dayIndex(now))
+        assertTrue(ScheduleRules.scheduledOn(medicine(mask = 64), now))
+        assertFalse(ScheduleRules.scheduledOn(medicine(mask = 1), now))
+    }
+
+    @Test fun progressExcludesPausedAndOtherDays() {
+        val items = listOf(medicine(taken = true), medicine(),
+            medicine(active = false, taken = true), medicine(mask = 2, taken = true))
+        assertEquals(1 to 2, ScheduleRules.progress(items, monday()))
+        assertEquals(0 to 0, ScheduleRules.progress(emptyList(), monday()))
+    }
+
+    @Test fun completionMovesNextDoseToTomorrow() {
+        val next = monday().apply { timeInMillis = ScheduleRules.nextOccurrence(medicine(taken = true), this) }
+        assertEquals(Calendar.TUESDAY, next.get(Calendar.DAY_OF_WEEK))
+        assertEquals(8, next.get(Calendar.HOUR_OF_DAY))
+    }
+
+    @Test fun overdueDoseStaysOnToday() {
+        val now = monday()
+        val next = now.clone() as Calendar
+        next.timeInMillis = ScheduleRules.nextOccurrence(medicine(), now)
+        assertEquals(ScheduleRules.dateKey(now), ScheduleRules.dateKey(next))
+        assertTrue(next.timeInMillis &lt; now.timeInMillis)
+    }
+
+    @Test fun weeklyCompletedDoseMovesSevenDays() {
+        val now = monday()
+        val next = now.clone() as Calendar
+        next.timeInMillis = ScheduleRules.nextOccurrence(medicine(mask = 1, taken = true), now)
+        assertEquals(&quot;2026-12-14&quot;, ScheduleRules.dateKey(next))
+    }
+
+    @Test fun dateKeyChangesAtLocalMidnight() {
+        val now = monday().apply { set(Calendar.HOUR_OF_DAY, 23); set(Calendar.MINUTE, 59) }
+        assertEquals(&quot;2026-12-07&quot;, ScheduleRules.dateKey(now))
+        now.add(Calendar.MINUTE, 1)
+        assertEquals(&quot;2026-12-08&quot;, ScheduleRules.dateKey(now))
+    }
+}
+</code></pre></details></section><section><h2>Assignment component map</h2><table><tr><th>Component</th><th>Where to demonstrate it</th></tr><tr><td>TimePicker, RadioGroup, ToggleButton</td><td>Add/Edit Medicine</td></tr><tr><td>CheckBox</td><td>Repeat days and Home dose completion</td></tr><tr><td>PopupMenu</td><td>Three-dot button on medicine cards</td></tr><tr><td>Android Animation</td><td>Check a dose: res/anim/dose_complete.xml</td></tr><tr><td>RecyclerView, CardView</td><td>Home and Reminders lists; MaterialCardView extends CardView</td></tr><tr><td>AlertDialog</td><td>Delete confirmation (MaterialAlertDialogBuilder)</td></tr><tr><td>ProgressBar</td><td>Splash loading and daily dose progress</td></tr><tr><td>FloatingActionButton</td><td>Home + button</td></tr><tr><td>BottomNavigationView</td><td>Home / Doctor / Reminders</td></tr><tr><td>SQLite</td><td>MedicineDatabase.kt: medicines + dose_completions</td></tr><tr><td>SharedPreferences</td><td>Doctor details in MainActivity.kt</td></tr><tr><td>Intent</td><td>Open editor, splash navigation, ACTION_DIAL</td></tr></table><h2>Build troubleshooting</h2><p>If the SDK path is missing, set it through SDK Manager. Android Studio generates local.properties for your machine. Gradle Sync needs internet for first-time library downloads; no INTERNET permission or network dependency exists in the running app. For resource errors, complete all phases before rebuilding. Keep the namespace and package declarations consistent.</p><p>Toolchain reference: <a href="https://developer.android.com/build/releases/agp-8-7-0-release-notes">official Android Gradle Plugin 8.7 compatibility notes</a> (Gradle 8.9, API 35, JDK 17 minimum).</p></section></main><script>async function copyCode(b){try{await navigator.clipboard.writeText(b.nextElementSibling.textContent);b.textContent='Copied';}catch(e){const r=document.createRange();r.selectNodeContents(b.nextElementSibling);const s=window.getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected — press Ctrl+C';}}</script></html>

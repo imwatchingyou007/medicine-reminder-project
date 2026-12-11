@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:id="@+id/medicineCard" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:layout_marginBottom="4dp" app:cardCornerRadius="22dp" app:cardElevation="0dp" app:cardBackgroundColor="@color/white" app:strokeColor="@color/line" app:strokeWidth="1dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+            <ImageView android:layout_width="48dp" android:layout_height="48dp" android:padding="11dp" android:background="@drawable/bg_icon" android:src="@drawable/ic_pill" android:importantForAccessibility="no"/>
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="12dp" android:orientation="vertical">
+                <TextView android:id="@+id/medicineName" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="20sp" android:fontFamily="sans-serif-medium" android:textColor="@color/ink"/>
+                <TextView android:id="@+id/medicineDosage" style="@style/Body" android:layout_marginTop="3dp"/>
+            </LinearLayout>
+            <ImageButton android:id="@+id/moreButton" android:layout_width="48dp" android:layout_height="48dp" android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_more" android:contentDescription="@string/more_options"/>
+        </LinearLayout>
+        <TextView android:id="@+id/medicineTime" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="23sp" android:textColor="@color/purple" android:fontFamily="sans-serif-medium" android:layout_marginTop="16dp"/>
+        <TextView android:id="@+id/foodLabel" style="@style/Body" android:layout_marginTop="4dp"/>
+        <TextView android:id="@+id/daysLabel" style="@style/Body" android:textSize="14sp" android:layout_marginTop="8dp"/>
+        <com.google.android.material.checkbox.MaterialCheckBox android:id="@+id/takenCheck" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/mark_taken" android:textSize="17sp" android:layout_marginTop="8dp"/>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

@@ -1,0 +1,14 @@
+<resources>
+    <color name="purple">#512DA8</color>
+    <color name="purple_dark">#392078</color>
+    <color name="lavender">#EDE7F6</color>
+    <color name="background">#F8F7FC</color>
+    <color name="white">#FFFFFF</color>
+    <color name="ink">#241D35</color>
+    <color name="muted">#686074</color>
+    <color name="line">#E5DFEE</color>
+    <color name="green_light">#E6F3E9</color>
+    <color name="green">#27613D</color>
+    <color name="paused_background">#F0EDF4</color>
+    <color name="danger">#BA1A1A</color>
+</resources>
