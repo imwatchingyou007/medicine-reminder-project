@@ -104,3 +104,5 @@ Open [IMPLEMENTATION_GUIDE.html](IMPLEMENTATION_GUIDE.html) locally in a browser
 ## Assignment components
 
 TimePicker, CheckBox, ToggleButton, PopupMenu, XML animation, RecyclerView, MaterialCardView, RadioGroup, AlertDialog, ProgressBar, FloatingActionButton, BottomNavigationView, SharedPreferences, SQLite, and Intent.
+
+..
